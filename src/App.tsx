@@ -8,6 +8,8 @@ import { NewsFlash } from './components/NewsFlash';
 import { AIReactions } from './components/AIReactions';
 import { GameOver } from './components/GameOver';
 import { Glossary } from './components/Glossary';
+import { HistoryChart } from './components/HistoryChart';
+import { GlobalMarketsPanel } from './components/GlobalMarketsPanel';
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
@@ -42,11 +44,13 @@ function PlayingLayout() {
           {/* Left column: Dashboard */}
           <div className="space-y-4">
             <Dashboard />
+            <HistoryChart />
           </div>
 
           {/* Center column: Map + Reactions */}
           <div className="space-y-4">
             <WorldMap />
+            <GlobalMarketsPanel />
             <AIReactions />
           </div>
 

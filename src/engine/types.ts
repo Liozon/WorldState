@@ -27,6 +27,15 @@ export type CreditRating =
   | 'BBB+' | 'BBB' | 'BBB-' | 'BB+' | 'BB' | 'BB-'
   | 'B+' | 'B' | 'B-' | 'CCC' | 'CC' | 'C' | 'D';
 
+export interface GlobalMarkets {
+  energyIndex: number;
+  stockIndex: number;
+  goldIndex: number;
+  energyTrend: number;
+  stockTrend: number;
+  goldTrend: number;
+}
+
 export interface GameState {
   phase: 'select' | 'playing' | 'gameover';
   playerCountry: CountryId;
@@ -40,6 +49,19 @@ export interface GameState {
   gameOverReason: GameOverReason | null;
   lastAIReaction: AIReaction | null;
   lowPopularityStreak: number;
+  snapshot: Partial<Record<CountryId, Pick<CountryState, 'gdpGrowth' | 'inflation' | 'unemployment' | 'debtRatio' | 'reserves' | 'confidence' | 'interestRate' | 'popularity'>>> | null;
+  indicatorHistory: Array<{
+    turn: number;
+    quarter: number;
+    year: number;
+    gdpGrowth: number;
+    inflation: number;
+    unemployment: number;
+    debtRatio: number;
+    confidence: number;
+    popularity: number;
+  }>;
+  markets: GlobalMarkets;
 }
 
 export interface PendingEffect {

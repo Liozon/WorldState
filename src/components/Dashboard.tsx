@@ -1,11 +1,15 @@
 import React from 'react';
 import { useGameState } from '../hooks/useGameState';
+import { useGameStore } from '../store/gameStore';
 import { StatBar } from './StatBar';
 import { getRatingScore } from '../engine/calculator';
 
 export function Dashboard() {
   const { playerCountry, quarter, year, turn, pendingEffects } = useGameState();
+  const snapshot = useGameStore(s => (s as any).snapshot);
   if (!playerCountry) return null;
+
+  const prev = snapshot?.[playerCountry.id];
 
   const c = playerCountry;
   const ratingScore = getRatingScore(c.creditRating);
@@ -44,14 +48,14 @@ export function Dashboard() {
 
       {/* Stat Bars */}
       <div className="space-y-1">
-        <StatBar label="Croissance PIB" value={c.gdpGrowth} max={15} indicator="generic" suffix="%" animate={c.gdpGrowth < -2} />
-        <StatBar label="Inflation" value={c.inflation} max={50} indicator="inflation" suffix="%" animate={c.inflation > 15} />
-        <StatBar label="Chômage" value={c.unemployment} max={30} indicator="unemployment" suffix="%" />
-        <StatBar label="Dette / PIB" value={c.debtRatio} max={300} indicator="debt" suffix="%" animate={c.debtRatio > 150} />
-        <StatBar label="Réserves" value={c.reserves} max={1000} indicator="reserves" suffix=" Md$" decimals={0} />
-        <StatBar label="Confiance" value={c.confidence} max={100} indicator="confidence" animate={c.confidence < 20} />
-        <StatBar label="Taux directeur" value={c.interestRate} max={100} indicator="generic" suffix="%" />
-        <StatBar label="Popularité" value={c.popularity} max={100} indicator="confidence" animate={c.popularity < 10} />
+        <StatBar label="Croissance PIB" value={c.gdpGrowth} max={15} indicator="generic" suffix="%" animate={c.gdpGrowth < -2} previousValue={prev?.gdpGrowth} />
+        <StatBar label="Inflation" value={c.inflation} max={50} indicator="inflation" suffix="%" animate={c.inflation > 15} previousValue={prev?.inflation} />
+        <StatBar label="Chômage" value={c.unemployment} max={30} indicator="unemployment" suffix="%" previousValue={prev?.unemployment} />
+        <StatBar label="Dette / PIB" value={c.debtRatio} max={300} indicator="debt" suffix="%" animate={c.debtRatio > 150} previousValue={prev?.debtRatio} />
+        <StatBar label="Réserves" value={c.reserves} max={1000} indicator="reserves" suffix=" Md$" decimals={0} previousValue={prev?.reserves} />
+        <StatBar label="Confiance" value={c.confidence} max={100} indicator="confidence" animate={c.confidence < 20} previousValue={prev?.confidence} />
+        <StatBar label="Taux directeur" value={c.interestRate} max={100} indicator="generic" suffix="%" previousValue={prev?.interestRate} />
+        <StatBar label="Popularité" value={c.popularity} max={100} indicator="confidence" animate={c.popularity < 10} previousValue={prev?.popularity} />
       </div>
 
       {/* Pending Effects */}

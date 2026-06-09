@@ -13,6 +13,7 @@ import { INITIAL_COUNTRIES, COUNTRY_IDS } from '../engine/countries';
 import { applyEffects, applyQuarterEnd, downgradeCreditRating } from '../engine/calculator';
 import { propagateEventEffects } from '../engine/propagation';
 import { WORLD_EVENTS, eventCooldowns } from '../engine/events';
+import { computeMarketsNextTurn, applyMarketEffects } from '../engine/markets';
 
 const initialState: GameState = {
   phase: 'select',
@@ -27,6 +28,16 @@ const initialState: GameState = {
   gameOverReason: null,
   lastAIReaction: null,
   lowPopularityStreak: 0,
+  snapshot: null,
+  indicatorHistory: [],
+  markets: {
+    energyIndex: 100,
+    stockIndex: 100,
+    goldIndex: 100,
+    energyTrend: 0,
+    stockTrend: 0,
+    goldTrend: 0,
+  },
 };
 
 interface GameStore extends GameState {
@@ -140,6 +151,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const state = get();
     const newTurn = state.turn + 1;
 
+    // Save snapshot before quarter
+    const snapshot = {
+      ...(state.snapshot ?? {}),
+      [state.playerCountry]: {
+        gdpGrowth: state.countries[state.playerCountry].gdpGrowth,
+        inflation: state.countries[state.playerCountry].inflation,
+        unemployment: state.countries[state.playerCountry].unemployment,
+        debtRatio: state.countries[state.playerCountry].debtRatio,
+        reserves: state.countries[state.playerCountry].reserves,
+        confidence: state.countries[state.playerCountry].confidence,
+        interestRate: state.countries[state.playerCountry].interestRate,
+        popularity: state.countries[state.playerCountry].popularity,
+      }
+    };
+
     // 1. Apply matured pending effects
     let countries = { ...state.countries };
     const remainingPending: PendingEffect[] = [];
@@ -181,6 +207,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
       newStreak = 0;
     }
 
+    // Compute new markets and apply effects
+    const prevMarkets = state.markets;
+    const newMarkets = computeMarketsNextTurn(prevMarkets, countries);
+    for (const id of COUNTRY_IDS) {
+      const marketEffects = applyMarketEffects(countries[id], newMarkets, prevMarkets);
+      countries[id] = applyEffects(countries[id], marketEffects);
+    }
+
     // 5. Pick random event
     const maybeEvent = pickRandomEvent(countries, newTurn);
     if (maybeEvent) {
@@ -200,6 +234,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
       });
     }
 
+    const newIndicatorHistory = [
+      ...(state.indicatorHistory ?? []),
+      {
+        turn: newTurn,
+        quarter: newQuarter,
+        year: newYear,
+        gdpGrowth: countries[state.playerCountry].gdpGrowth,
+        inflation: countries[state.playerCountry].inflation,
+        unemployment: countries[state.playerCountry].unemployment,
+        debtRatio: countries[state.playerCountry].debtRatio,
+        confidence: countries[state.playerCountry].confidence,
+        popularity: countries[state.playerCountry].popularity,
+      }
+    ];
+
     const nextState: Partial<GameState> = {
       countries,
       turn: newTurn,
@@ -209,6 +258,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       history: newHistory,
       activeEvent: maybeEvent ?? state.activeEvent,
       lowPopularityStreak: newStreak,
+      snapshot,
+      indicatorHistory: newIndicatorHistory,
+      markets: newMarkets,
     };
 
     // 6. Check game over
