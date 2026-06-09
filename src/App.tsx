@@ -10,6 +10,7 @@ import { GameOver } from './components/GameOver';
 import { Glossary } from './components/Glossary';
 import { HistoryChart } from './components/HistoryChart';
 import { GlobalMarketsPanel } from './components/GlobalMarketsPanel';
+import { WorldPanel } from './components/WorldPanel';
 import { ObjectivesPanel } from './components/ObjectivesPanel';
 import { EventChoiceModal } from './components/EventChoiceModal';
 import { Tutorial } from './components/Tutorial';
@@ -71,6 +72,7 @@ function PlayingLayout() {
           {/* Center column: Map + Reactions */}
           <div className="space-y-4">
             <WorldMap />
+            <WorldPanel />
             <GlobalMarketsPanel />
             <AIReactions />
           </div>

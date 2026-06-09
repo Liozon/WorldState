@@ -67,6 +67,8 @@ export interface GameState {
   score: number;
   usedDecisions: string[];
   pendingEventChoice: boolean;
+  worldNews: WorldNewsItem[];
+  propagationReport: PropagationEffect[];
 }
 
 export interface PendingEffect {
@@ -136,6 +138,21 @@ export interface WorldEvent {
   effects: Partial<Record<CountryId, Partial<Record<keyof CountryState, number>>>>;
   triggeredBy?: (world: Record<CountryId, CountryState>) => boolean;
   choices?: EventChoice[];
+}
+
+export interface WorldNewsItem {
+  id: string;
+  turn: number;
+  text: string;
+  type: 'warning' | 'info' | 'good' | 'propagation';
+  sourceCountry?: CountryId;
+}
+
+export interface PropagationEffect {
+  sourceCountry: CountryId;
+  indicator: string;
+  delta: number;
+  label: string;
 }
 
 export interface AIReaction {

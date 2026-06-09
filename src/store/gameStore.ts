@@ -15,6 +15,8 @@ import { propagateEventEffects } from '../engine/propagation';
 import { WORLD_EVENTS, eventCooldowns } from '../engine/events';
 import { computeMarketsNextTurn, applyMarketEffects } from '../engine/markets';
 import { COUNTRY_OBJECTIVES, computeScore } from '../engine/objectives';
+import { generateWorldNews } from '../engine/newsGenerator';
+import { computePropagationReport } from '../engine/propagationReport';
 
 const initialState: GameState = {
   phase: 'select',
@@ -44,6 +46,8 @@ const initialState: GameState = {
   score: 0,
   usedDecisions: [],
   pendingEventChoice: false,
+  worldNews: [],
+  propagationReport: [],
 };
 
 interface GameStore extends GameState {
@@ -158,6 +162,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   advanceQuarter: () => {
     const state = get();
     const newTurn = state.turn + 1;
+    const prevCountriesSnapshot = state.countries;
 
     // Save snapshot before quarter
     const snapshot = {
@@ -276,6 +281,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const allDone = allObjectives.every(o => newCompleted.includes(o.id));
     const newScore = computeScore(newCompleted, objectives, newTurn, true);
 
+    const newWorldNews = generateWorldNews(countries, state.playerCountry, newTurn, prevCountriesSnapshot);
+    const newPropagationReport = computePropagationReport(prevCountriesSnapshot, countries, state.playerCountry);
+
     const nextState: Partial<GameState> = {
       countries,
       turn: newTurn,
@@ -293,6 +301,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       score: newScore,
       usedDecisions: [],
       pendingEventChoice: !!(maybeEvent?.choices && maybeEvent.choices.length > 0),
+      worldNews: newWorldNews,
+      propagationReport: newPropagationReport,
     };
 
     // 6. Check game over
