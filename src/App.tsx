@@ -12,6 +12,7 @@ import { HistoryChart } from './components/HistoryChart';
 import { GlobalMarketsPanel } from './components/GlobalMarketsPanel';
 import { ObjectivesPanel } from './components/ObjectivesPanel';
 import { EventChoiceModal } from './components/EventChoiceModal';
+import { Tutorial } from './components/Tutorial';
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
@@ -30,6 +31,7 @@ function PlayingLayout() {
   return (
     <div className="min-h-screen bg-gray-900 p-4">
       <EventChoiceModal />
+      <Tutorial />
       {showGlossary && <Glossary onClose={() => setShowGlossary(false)} />}
       {showVictoryBanner && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-yellow-500 text-black px-6 py-3 rounded-xl font-bold text-lg shadow-2xl animate-bounce">
