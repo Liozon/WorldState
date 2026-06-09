@@ -1,0 +1,121 @@
+import React from 'react';
+import { useGameState } from '../hooks/useGameState';
+import { GameOverReason } from '../engine/types';
+
+const GAME_OVER_DATA: Record<GameOverReason, { title: string; icon: string; explanation: string; color: string }> = {
+  confidence_collapse: {
+    title: 'Effondrement de la confiance',
+    icon: '📉',
+    explanation: 'La confiance des marchés et des citoyens dans votre gouvernement a atteint un niveau critique. Les fuites de capitaux s\'accélèrent, la devise s\'effondre. Historiquement, c\'est ce qui a précédé la crise argentine de 2001 et la crise asiatique de 1997.',
+    color: 'border-red-500',
+  },
+  debt_spiral: {
+    title: 'Spirale de la dette',
+    icon: '🌀',
+    explanation: 'Votre ratio dette/PIB a dépassé le point de non-retour. Les créanciers exigent des taux prohibitifs, créant une spirale auto-entretenue. La Grèce (2010-2015) a vécu cette situation, nécessitant un plan de sauvetage sans précédent de la zone euro.',
+    color: 'border-orange-500',
+  },
+  hyperinflation: {
+    title: 'Hyperinflation',
+    icon: '🔥',
+    explanation: 'L\'inflation a dépassé le seuil de 50% mensuel définissant l\'hyperinflation selon Cagan. La monnaie a perdu toute fonction de réserve de valeur. Comme au Zimbabwe (2008) ou dans l\'Allemagne de Weimar (1923), l\'économie monétaire s\'est effondrée.',
+    color: 'border-red-600',
+  },
+  default: {
+    title: 'Défaut souverain',
+    icon: '💥',
+    explanation: 'Votre pays est en défaut sur sa dette souveraine. Les accès aux marchés financiers internationaux sont coupés. Comme l\'Argentine en 2001 ou la Russie en 1998, votre pays entame une douloureuse restructuration.',
+    color: 'border-amber-500',
+  },
+  revolution: {
+    title: 'Révolution populaire',
+    icon: '✊',
+    explanation: 'Votre popularité est restée désespérément basse pendant trop longtemps. Les protestations ont dégénéré en instabilité politique. L\'histoire regorge d\'exemples : la Révolution tunisienne (2011), les Gilets Jaunes (2018-2019), ou les émeutes en Grèce (2010).',
+    color: 'border-purple-500',
+  },
+};
+
+export function GameOver() {
+  const { gameOverReason, history, playerCountry, resetGame, year, turn } = useGameState();
+  if (!gameOverReason || !playerCountry) return null;
+
+  const data = GAME_OVER_DATA[gameOverReason];
+  const last5 = history.slice(-5);
+
+  // Simple mini indicators from player
+  const indicators = [
+    { label: 'Confiance', value: playerCountry.confidence, max: 100 },
+    { label: 'Inflation', value: Math.min(playerCountry.inflation, 50), max: 50 },
+    { label: 'Dette/PIB', value: Math.min(playerCountry.debtRatio, 200), max: 200 },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-900 flex items-center justify-center p-6">
+      <div className="max-w-2xl w-full">
+        <div className={`bg-gray-800 rounded-2xl border-2 ${data.color} p-8`}>
+          {/* Header */}
+          <div className="text-center mb-6">
+            <div className="text-6xl mb-3">{data.icon}</div>
+            <h1 className="text-3xl font-black text-white mb-1">Fin de Partie</h1>
+            <h2 className="text-xl font-bold text-red-400 mb-2">{data.title}</h2>
+            <div className="text-gray-400 text-sm">
+              {playerCountry.flag} {playerCountry.name} — Q{Math.ceil((turn % 4) || 4)} {year} — Tour {turn}
+            </div>
+          </div>
+
+          {/* Explanation */}
+          <div className="bg-gray-700 rounded-lg p-4 mb-6 text-gray-300 text-sm leading-relaxed">
+            {data.explanation}
+          </div>
+
+          {/* Final Stats */}
+          <div className="mb-6">
+            <h3 className="text-white font-bold mb-3">Indicateurs finaux</h3>
+            <div className="space-y-3">
+              {indicators.map((ind) => (
+                <div key={ind.label}>
+                  <div className="flex justify-between text-sm text-gray-400 mb-1">
+                    <span>{ind.label}</span>
+                    <span className="text-white">{ind.value.toFixed(1)}</span>
+                  </div>
+                  <div className="w-full bg-gray-700 rounded-full h-2">
+                    <div
+                      className="h-2 rounded-full bg-red-500"
+                      style={{ width: `${(ind.value / ind.max) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent History */}
+          {last5.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-white font-bold mb-3">Dernières décisions</h3>
+              <div className="space-y-1">
+                {last5.map((entry, i) => (
+                  <div key={i} className="flex items-center gap-2 text-sm text-gray-400">
+                    <span className={entry.type === 'decision' ? 'text-blue-400' : entry.type === 'event' ? 'text-amber-400' : 'text-green-400'}>
+                      {entry.type === 'decision' ? '▶' : entry.type === 'event' ? '⚡' : '⏳'}
+                    </span>
+                    <span>Q{entry.quarter} {entry.year}:</span>
+                    <span className="text-gray-300">{entry.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Replay Button */}
+          <button
+            onClick={resetGame}
+            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition-colors text-lg"
+          >
+            🔄 Rejouer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

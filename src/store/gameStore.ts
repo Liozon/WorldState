@@ -1,0 +1,257 @@
+import { create } from 'zustand';
+import {
+  GameState,
+  CountryId,
+  Decision,
+  WorldEvent,
+  AIReaction,
+  PendingEffect,
+  HistoryEntry,
+  GameOverReason,
+} from '../engine/types';
+import { INITIAL_COUNTRIES, COUNTRY_IDS } from '../engine/countries';
+import { applyEffects, applyQuarterEnd, downgradeCreditRating } from '../engine/calculator';
+import { propagateEventEffects } from '../engine/propagation';
+import { WORLD_EVENTS, eventCooldowns } from '../engine/events';
+
+const initialState: GameState = {
+  phase: 'select',
+  playerCountry: 'usa',
+  countries: { ...INITIAL_COUNTRIES },
+  quarter: 1,
+  year: 2024,
+  turn: 1,
+  activeEvent: null,
+  pendingEffects: [],
+  history: [],
+  gameOverReason: null,
+  lastAIReaction: null,
+  lowPopularityStreak: 0,
+};
+
+interface GameStore extends GameState {
+  startGame: (country: CountryId) => void;
+  applyDecision: (decision: Decision) => void;
+  advanceQuarter: () => void;
+  triggerEvent: (event: WorldEvent) => void;
+  setAIReaction: (reaction: AIReaction) => void;
+  resetGame: () => void;
+  dismissEvent: () => void;
+}
+
+function checkGameOver(state: GameState): GameOverReason | null {
+  const player = state.countries[state.playerCountry];
+  if (!player) return null;
+
+  if (player.confidence <= 10) return 'confidence_collapse';
+  if (player.debtRatio >= 200) return 'debt_spiral';
+  if (player.inflation >= 50) return 'hyperinflation';
+  if (player.creditRating === 'D') return 'default';
+  if (state.lowPopularityStreak >= 3) return 'revolution';
+  return null;
+}
+
+function pickRandomEvent(world: GameState['countries'], turn: number): WorldEvent | null {
+  const eligible = WORLD_EVENTS.filter((event) => {
+    const lastUsed = eventCooldowns[event.id] ?? -Infinity;
+    if (turn - lastUsed < event.cooldownTurns) return false;
+    if (event.triggeredBy) return event.triggeredBy(world);
+    return Math.random() < event.probability;
+  });
+  if (eligible.length === 0) return null;
+  return eligible[Math.floor(Math.random() * eligible.length)];
+}
+
+export const useGameStore = create<GameStore>((set, get) => ({
+  ...initialState,
+
+  startGame: (country: CountryId) => {
+    set({
+      ...initialState,
+      phase: 'playing',
+      playerCountry: country,
+      countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)),
+    });
+  },
+
+  applyDecision: (decision: Decision) => {
+    const state = get();
+    const player = state.countries[state.playerCountry];
+
+    // Apply immediate effects
+    let updatedPlayer = applyEffects(player, decision.immediateEffects);
+
+    // Apply conditional effects
+    if (decision.conditionalEffects) {
+      for (const cond of decision.conditionalEffects) {
+        if (cond.condition(player)) {
+          updatedPlayer = applyEffects(updatedPlayer, cond.effects);
+        }
+      }
+    }
+
+    // Special case: debt_restructure downgrades credit rating
+    if (decision.id === 'debt_restructure') {
+      updatedPlayer = {
+        ...updatedPlayer,
+        creditRating: downgradeCreditRating(updatedPlayer.creditRating, 3),
+      };
+    }
+
+    // Special case: china_deal reduces USA relations
+    if (decision.id === 'china_deal') {
+      const relations = { ...updatedPlayer.relations };
+      relations['usa'] = (relations['usa'] ?? 0) - 15;
+      updatedPlayer = { ...updatedPlayer, relations };
+    }
+
+    // Schedule delayed effects
+    const newPending: PendingEffect[] = [];
+    if (Object.keys(decision.delayedEffects).length > 0) {
+      newPending.push({
+        id: `${decision.id}_${state.turn}`,
+        appliesAtTurn: state.turn + decision.delayTurns,
+        targetCountry: state.playerCountry,
+        effects: decision.delayedEffects,
+        label: `Effets différés : ${decision.label}`,
+      });
+    }
+
+    const historyEntry: HistoryEntry = {
+      turn: state.turn,
+      quarter: state.quarter,
+      year: state.year,
+      type: 'decision',
+      label: decision.label,
+      effects: decision.immediateEffects,
+    };
+
+    set({
+      countries: {
+        ...state.countries,
+        [state.playerCountry]: updatedPlayer,
+      },
+      pendingEffects: [...state.pendingEffects, ...newPending],
+      history: [...state.history, historyEntry],
+    });
+  },
+
+  advanceQuarter: () => {
+    const state = get();
+    const newTurn = state.turn + 1;
+
+    // 1. Apply matured pending effects
+    let countries = { ...state.countries };
+    const remainingPending: PendingEffect[] = [];
+    const appliedEffects: HistoryEntry[] = [];
+
+    for (const effect of state.pendingEffects) {
+      if (effect.appliesAtTurn <= newTurn) {
+        const target = countries[effect.targetCountry];
+        countries[effect.targetCountry] = applyEffects(target, effect.effects);
+        appliedEffects.push({
+          turn: newTurn,
+          quarter: state.quarter,
+          year: state.year,
+          type: 'effect',
+          label: effect.label,
+          effects: effect.effects,
+        });
+      } else {
+        remainingPending.push(effect);
+      }
+    }
+
+    // 2. Apply quarter end calculations to all countries
+    for (const id of COUNTRY_IDS) {
+      countries[id] = applyQuarterEnd(countries[id]);
+    }
+
+    // 3. Compute new quarter/year
+    let newQuarter = ((state.quarter % 4) + 1) as 1 | 2 | 3 | 4;
+    let newYear = state.year;
+    if (state.quarter === 4) newYear += 1;
+
+    // 4. Check low popularity streak
+    const player = countries[state.playerCountry];
+    let newStreak = state.lowPopularityStreak;
+    if (player.popularity < 5) {
+      newStreak += 1;
+    } else {
+      newStreak = 0;
+    }
+
+    // 5. Pick random event
+    const maybeEvent = pickRandomEvent(countries, newTurn);
+    if (maybeEvent) {
+      eventCooldowns[maybeEvent.id] = newTurn;
+      countries = propagateEventEffects(countries, maybeEvent);
+    }
+
+    const newHistory = [...state.history, ...appliedEffects];
+    if (maybeEvent) {
+      newHistory.push({
+        turn: newTurn,
+        quarter: newQuarter,
+        year: newYear,
+        type: 'event',
+        label: maybeEvent.title,
+        effects: {},
+      });
+    }
+
+    const nextState: Partial<GameState> = {
+      countries,
+      turn: newTurn,
+      quarter: newQuarter,
+      year: newYear,
+      pendingEffects: remainingPending,
+      history: newHistory,
+      activeEvent: maybeEvent ?? state.activeEvent,
+      lowPopularityStreak: newStreak,
+    };
+
+    // 6. Check game over
+    const tempState = { ...state, ...nextState } as GameState;
+    const reason = checkGameOver(tempState);
+    if (reason) {
+      nextState.phase = 'gameover';
+      nextState.gameOverReason = reason;
+    }
+
+    set(nextState);
+  },
+
+  triggerEvent: (event: WorldEvent) => {
+    const state = get();
+    const updatedCountries = propagateEventEffects(state.countries, event);
+    eventCooldowns[event.id] = state.turn;
+
+    const historyEntry: HistoryEntry = {
+      turn: state.turn,
+      quarter: state.quarter,
+      year: state.year,
+      type: 'event',
+      label: event.title,
+      effects: {},
+    };
+
+    set({
+      countries: updatedCountries,
+      activeEvent: event,
+      history: [...state.history, historyEntry],
+    });
+  },
+
+  setAIReaction: (reaction: AIReaction) => {
+    set({ lastAIReaction: reaction });
+  },
+
+  dismissEvent: () => {
+    set({ activeEvent: null });
+  },
+
+  resetGame: () => {
+    set({ ...initialState, countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)) });
+  },
+}));

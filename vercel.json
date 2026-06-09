@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/anthropic.ts": {
+      "runtime": "edge"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/anthropic", "destination": "/api/anthropic" }
+  ]
+}

@@ -1,0 +1,118 @@
+export interface CountryState {
+  id: CountryId;
+  name: string;
+  flag: string;
+  tier: 'hyperpuissance' | 'puissance' | 'emergent' | 'petit_etat';
+  currency: string;
+  population: number;
+  gdp: number;
+  gdpGrowth: number;
+  inflation: number;
+  unemployment: number;
+  debtRatio: number;
+  reserves: number;
+  interestRate: number;
+  moneySupply: number;
+  tradeBalance: number;
+  confidence: number;
+  creditRating: CreditRating;
+  popularity: number;
+  relations: Record<CountryId, number>;
+}
+
+export type CountryId = 'usa' | 'china' | 'brazil' | 'ghana' | 'germany' | 'turkey' | 'india' | 'argentina';
+
+export type CreditRating =
+  | 'AAA' | 'AA+' | 'AA' | 'AA-' | 'A+' | 'A' | 'A-'
+  | 'BBB+' | 'BBB' | 'BBB-' | 'BB+' | 'BB' | 'BB-'
+  | 'B+' | 'B' | 'B-' | 'CCC' | 'CC' | 'C' | 'D';
+
+export interface GameState {
+  phase: 'select' | 'playing' | 'gameover';
+  playerCountry: CountryId;
+  countries: Record<CountryId, CountryState>;
+  quarter: 1 | 2 | 3 | 4;
+  year: number;
+  turn: number;
+  activeEvent: WorldEvent | null;
+  pendingEffects: PendingEffect[];
+  history: HistoryEntry[];
+  gameOverReason: GameOverReason | null;
+  lastAIReaction: AIReaction | null;
+  lowPopularityStreak: number;
+}
+
+export interface PendingEffect {
+  id: string;
+  appliesAtTurn: number;
+  targetCountry: CountryId;
+  effects: Partial<Record<keyof CountryState, number>>;
+  label: string;
+}
+
+export interface HistoryEntry {
+  turn: number;
+  quarter: number;
+  year: number;
+  type: 'decision' | 'event' | 'effect';
+  label: string;
+  effects: Partial<Record<keyof CountryState, number>>;
+}
+
+export type GameOverReason =
+  | 'confidence_collapse'
+  | 'debt_spiral'
+  | 'hyperinflation'
+  | 'default'
+  | 'revolution';
+
+export interface Decision {
+  id: string;
+  category: DecisionCategory;
+  label: string;
+  description: string;
+  risk: 'faible' | 'modere' | 'eleve' | 'critique';
+  delayTurns: number;
+  immediateEffects: Partial<Record<keyof CountryState, number>>;
+  delayedEffects: Partial<Record<keyof CountryState, number>>;
+  conditionalEffects?: ConditionalEffect[];
+  prerequisite?: (state: CountryState) => boolean;
+  blockedFor?: CountryId[];
+}
+
+export interface ConditionalEffect {
+  condition: (state: CountryState) => boolean;
+  effects: Partial<Record<keyof CountryState, number>>;
+  label: string;
+}
+
+export type DecisionCategory = 'monetary' | 'fiscal' | 'rates' | 'diplomacy' | 'structural';
+
+export interface WorldEvent {
+  id: string;
+  title: string;
+  description: string;
+  lesson: string;
+  probability: number;
+  cooldownTurns: number;
+  effects: Partial<Record<CountryId, Partial<Record<keyof CountryState, number>>>>;
+  triggeredBy?: (world: Record<CountryId, CountryState>) => boolean;
+}
+
+export interface AIReaction {
+  press: string;
+  opposition: string;
+  markets: string;
+  lesson: string;
+  internationalReaction?: string;
+}
+
+export interface AIPromptContext {
+  playerCountry: CountryState;
+  decision?: Decision;
+  event?: WorldEvent;
+  turn: number;
+  quarter: number;
+  year: number;
+  recentHistory: HistoryEntry[];
+}
