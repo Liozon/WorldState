@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CountryId } from '../engine/types';
+import { CountryId, Difficulty } from '../engine/types';
 import { INITIAL_COUNTRIES, COUNTRY_IDS } from '../engine/countries';
 import { useGameStore } from '../store/gameStore';
 import { HistoryScreen } from './HistoryScreen';
@@ -18,12 +18,20 @@ const DIFFICULTY: Record<string, { label: string; color: string }> = {
   petit_etat: { label: 'Expert', color: 'text-red-400' },
 };
 
+const DIFFICULTY_OPTIONS: { id: Difficulty; label: string; desc: string; activeClass: string }[] = [
+  { id: 'easy', label: '🌱 Facile', desc: 'Crises plus tolérantes, +1 capital diplomatique, IA moins agressive', activeClass: 'border-green-500 bg-green-950/50 text-green-300' },
+  { id: 'normal', label: '⚖️ Normal', desc: "L'expérience équilibrée", activeClass: 'border-blue-500 bg-blue-950/50 text-blue-300' },
+  { id: 'hard', label: '🔥 Difficile', desc: 'Seuils stricts, +30% d\'événements, score ×1.5', activeClass: 'border-red-500 bg-red-950/50 text-red-300' },
+];
+
 export function CountrySelect() {
   const startGame = useGameStore((s) => s.startGame);
   const [showHistory, setShowHistory] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const [expertMode, setExpertMode] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen starfield-bg flex flex-col items-center justify-center p-6">
       {showHistory && <HistoryScreen onClose={() => setShowHistory(false)} />}
       <div className="max-w-5xl w-full">
         {/* Title */}
@@ -45,6 +53,34 @@ export function CountrySelect() {
           </button>
         </div>
 
+        {/* Difficulty selection */}
+        <div className="mb-6">
+          <h2 className="text-center text-gray-300 text-sm font-semibold mb-3">Difficulté</h2>
+          <div className="flex justify-center gap-3 flex-wrap">
+            {DIFFICULTY_OPTIONS.map(opt => (
+              <button
+                key={opt.id}
+                onClick={() => setDifficulty(opt.id)}
+                className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all w-56 text-left ${
+                  difficulty === opt.id ? `${opt.activeClass} shadow-lg shadow-blue-500/20` : 'border-gray-700 bg-gray-800 text-gray-400 hover:border-gray-500'
+                }`}
+              >
+                <div>{opt.label}</div>
+                <div className="text-xs font-normal text-gray-500 mt-0.5">{opt.desc}</div>
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center justify-center gap-2 mt-4 text-sm text-gray-400 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={expertMode}
+              onChange={e => setExpertMode(e.target.checked)}
+              className="accent-blue-500"
+            />
+            Mode expert (tout débloqué)
+          </label>
+        </div>
+
         {/* Country Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {COUNTRY_IDS.map((id: CountryId) => {
@@ -55,7 +91,7 @@ export function CountrySelect() {
             return (
               <button
                 key={id}
-                onClick={() => startGame(id)}
+                onClick={() => startGame(id, difficulty, expertMode)}
                 className="bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-blue-500 rounded-xl p-4 text-left transition-all duration-200 hover:scale-105 group"
               >
                 <div className="text-4xl mb-2">{c.flag}</div>

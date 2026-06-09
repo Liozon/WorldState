@@ -31,7 +31,7 @@ function MarketTile({ label, icon, value, trend, description }: {
   );
 }
 
-export function GlobalMarketsPanel() {
+export function MarketsContent() {
   const markets = useGameStore(s => s.markets);
   if (!markets) return null;
 
@@ -54,7 +54,7 @@ export function GlobalMarketsPanel() {
     : 'Neutre';
 
   return (
-    <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+    <div>
       <h3 className="text-sm font-bold text-white mb-3">🌐 Marchés Galactiques</h3>
       <div className="space-y-2">
         <MarketTile

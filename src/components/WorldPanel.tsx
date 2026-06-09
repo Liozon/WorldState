@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { CountryId } from '../engine/types';
+import { MarketsContent } from './GlobalMarketsPanel';
+import { AIReactions } from './AIReactions';
 
 const COUNTRY_NAMES: Record<CountryId, string> = {
   usa: 'Solara Prime', china: 'Xyndor', brazil: 'Veluris', ghana: "Keth'ara",
@@ -11,7 +13,7 @@ const COUNTRY_FLAGS: Record<CountryId, string> = {
   germany: '❄️', turkey: '🔥', india: '💫', argentina: '⚡',
 };
 
-type Tab = 'news' | 'world' | 'propagation';
+type Tab = 'news' | 'world' | 'propagation' | 'markets' | 'reactions';
 
 export function WorldPanel() {
   const [tab, setTab] = useState<Tab>('news');
@@ -34,7 +36,7 @@ export function WorldPanel() {
     <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
       {/* Tabs */}
       <div className="flex border-b border-gray-700">
-        {([['news', '📰 Actualités'], ['world', '🌍 Monde'], ['propagation', '📡 Impacts']] as [Tab, string][]).map(([t, label]) => (
+        {([['news', '📰 Actu'], ['world', '🌍 Monde'], ['propagation', '📡 Impacts'], ['markets', '📈 Marchés'], ['reactions', '💬 Réactions']] as [Tab, string][]).map(([t, label]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -142,6 +144,12 @@ export function WorldPanel() {
             )}
           </div>
         )}
+
+        {/* MARKETS TAB */}
+        {tab === 'markets' && <MarketsContent />}
+
+        {/* REACTIONS TAB */}
+        {tab === 'reactions' && <AIReactions />}
       </div>
     </div>
   );

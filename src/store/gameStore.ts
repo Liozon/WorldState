@@ -36,7 +36,7 @@ import {
 import { PROJECTS, Project } from '../engine/projects';
 import { CHAIN_EVENTS, PendingChainEvent, getChainEventById } from '../engine/eventChains';
 import { applyCountryTraits } from '../engine/countryTraits';
-import { CrisisAlert, GamePhase } from '../engine/types';
+import { CrisisAlert, GamePhase, Difficulty, DIFFICULTY_SCORE_MULTIPLIER } from '../engine/types';
 
 const initialState: GameState = {
   phase: 'select',
@@ -90,10 +90,12 @@ const initialState: GameState = {
   // Phase & crisis
   gamePhase: 1 as GamePhase,
   activeCrises: [],
+  difficulty: 'normal' as Difficulty,
+  expertMode: false,
 };
 
 interface GameStore extends GameState {
-  startGame: (country: CountryId) => void;
+  startGame: (country: CountryId, difficulty?: Difficulty, expertMode?: boolean) => void;
   applyDecision: (decision: Decision) => void;
   advanceQuarter: () => void;
   triggerEvent: (event: WorldEvent) => void;
@@ -124,22 +126,25 @@ function checkGameOver(state: GameState): GameOverReason | null {
   return null;
 }
 
-function pickRandomEvent(world: GameState['countries'], turn: number): WorldEvent | null {
+function pickRandomEvent(world: GameState['countries'], turn: number, probabilityMultiplier = 1): WorldEvent | null {
   const eligible = WORLD_EVENTS.filter((event) => {
     const lastUsed = eventCooldowns[event.id] ?? -Infinity;
     if (turn - lastUsed < event.cooldownTurns) return false;
     if (event.triggeredBy) return event.triggeredBy(world);
-    return Math.random() < event.probability;
+    return Math.random() < event.probability * probabilityMultiplier;
   });
   if (eligible.length === 0) return null;
   return eligible[Math.floor(Math.random() * eligible.length)];
 }
 
-function computeActiveCrises(player: CountryState): CrisisAlert[] {
+function computeActiveCrises(player: CountryState, difficulty: Difficulty = 'normal'): CrisisAlert[] {
   const crises: CrisisAlert[] = [];
+  // Facile : seuils 20% plus tolérants ; Difficile : 20% plus stricts
+  const hi = difficulty === 'easy' ? 1.2 : difficulty === 'hard' ? 0.8 : 1;
+  const lo = difficulty === 'easy' ? 0.8 : difficulty === 'hard' ? 1.2 : 1;
 
   // Debt spiral
-  if (player.debtRatio > 120) {
+  if (player.debtRatio > 120 * hi) {
     const turnsLeft = Math.ceil((200 - player.debtRatio) / Math.max(0.5, player.debtRatio * 0.02));
     crises.push({
       id: 'debt_spiral',
@@ -150,7 +155,7 @@ function computeActiveCrises(player: CountryState): CrisisAlert[] {
       recommendation: 'Recommandation : Restructuration de la dette d\'urgence',
       turnsUntilGameOver: Math.max(1, turnsLeft),
     });
-  } else if (player.debtRatio > 90) {
+  } else if (player.debtRatio > 90 * hi) {
     crises.push({
       id: 'debt_spiral',
       type: 'debt_spiral',
@@ -162,7 +167,7 @@ function computeActiveCrises(player: CountryState): CrisisAlert[] {
   }
 
   // Hyperinflation
-  if (player.inflation > 25) {
+  if (player.inflation > 25 * hi) {
     const turnsLeft = Math.ceil((50 - player.inflation) / Math.max(0.5, player.inflation * 0.05));
     crises.push({
       id: 'hyperinflation',
@@ -173,7 +178,7 @@ function computeActiveCrises(player: CountryState): CrisisAlert[] {
       recommendation: 'Recommandation : Hausse des taux d\'urgence',
       turnsUntilGameOver: Math.max(1, turnsLeft),
     });
-  } else if (player.inflation > 15) {
+  } else if (player.inflation > 15 * hi) {
     crises.push({
       id: 'hyperinflation',
       type: 'hyperinflation',
@@ -185,7 +190,7 @@ function computeActiveCrises(player: CountryState): CrisisAlert[] {
   }
 
   // Social collapse
-  if (player.confidence < 20 || player.popularity < 15) {
+  if (player.confidence < 20 * lo || player.popularity < 15 * lo) {
     crises.push({
       id: 'social_collapse',
       type: 'social_collapse',
@@ -195,7 +200,7 @@ function computeActiveCrises(player: CountryState): CrisisAlert[] {
       recommendation: 'Recommandation : Programme social d\'urgence',
       turnsUntilGameOver: Math.max(1, Math.min(player.confidence, player.popularity)),
     });
-  } else if (player.confidence < 30 || player.popularity < 20) {
+  } else if (player.confidence < 30 * lo || player.popularity < 20 * lo) {
     crises.push({
       id: 'social_collapse',
       type: 'social_collapse',
@@ -231,14 +236,16 @@ function computeGamePhase(turn: number): GamePhase {
 export const useGameStore = create<GameStore>((set, get) => ({
   ...initialState,
 
-  startGame: (country: CountryId) => {
+  startGame: (country: CountryId, difficulty: Difficulty = 'normal', expertMode = false) => {
     set({
       ...initialState,
       phase: 'playing',
       playerCountry: country,
+      difficulty,
+      expertMode,
       countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)),
       diplomaticRelations: getInitialRelations(country),
-      diplomaticCapital: 3,
+      diplomaticCapital: difficulty === 'easy' ? 4 : 3,
       activeDeals: [],
       activeSanctions: [],
       activeEmbargoes: [],
@@ -367,8 +374,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // Apply territory bonuses
     countries = applyTerritoryBonuses(countries, state.territories) as Record<CountryId, any>;
 
-    // Apply AI decisions for non-player countries
-    const aiResult = applyAIDecisions(countries, state.playerCountry);
+    // Apply AI decisions for non-player countries (less aggressive on easy)
+    const aiResult = applyAIDecisions(countries, state.playerCountry, state.difficulty === 'easy' ? 0.6 : 1);
     countries = aiResult.countries as Record<CountryId, CountryState>;
     const newAiActions = aiResult.aiActions;
 
@@ -418,7 +425,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
 
     // 5. Pick random event
-    const maybeEvent = pickRandomEvent(countries, newTurn);
+    const maybeEvent = pickRandomEvent(countries, newTurn, state.difficulty === 'hard' ? 1.3 : 1);
     if (maybeEvent) {
       eventCooldowns[maybeEvent.id] = newTurn;
       countries = propagateEventEffects(countries, maybeEvent);
@@ -594,7 +601,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
     }
     const allDone = allObjectives.every(o => newCompleted.includes(o.id));
-    const newScore = computeScore(newCompleted, objectives, newTurn, true);
+    const newScore = Math.round(computeScore(newCompleted, objectives, newTurn, true) * DIFFICULTY_SCORE_MULTIPLIER[state.difficulty ?? 'normal']);
 
     const newWorldNews = generateWorldNews(countries, state.playerCountry, newTurn, prevCountriesSnapshot);
     const newPropagationReport = computePropagationReport(prevCountriesSnapshot, countries, state.playerCountry);
@@ -654,7 +661,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       activeChainEvent: firedChainEvent,
       pendingChainEventChoice: !!(firedChainEvent?.choices && firedChainEvent.choices.length > 0),
       gamePhase: computeGamePhase(newTurn),
-      activeCrises: computeActiveCrises(countries[state.playerCountry]),
+      activeCrises: computeActiveCrises(countries[state.playerCountry], state.difficulty),
     };
 
     // 6. Check game over

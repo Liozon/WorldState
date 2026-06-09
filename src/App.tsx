@@ -2,23 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useGameStore } from './store/gameStore';
 import { CountrySelect } from './components/CountrySelect';
 import { Dashboard } from './components/Dashboard';
-import { DecisionPanel } from './components/DecisionPanel';
 import { WorldMap } from './components/WorldMap';
 import { NewsFlash } from './components/NewsFlash';
-import { AIReactions } from './components/AIReactions';
 import { GameOver } from './components/GameOver';
 import { Glossary } from './components/Glossary';
 import { HistoryChart } from './components/HistoryChart';
-import { GlobalMarketsPanel } from './components/GlobalMarketsPanel';
 import { WorldPanel } from './components/WorldPanel';
 import { ObjectivesPanel } from './components/ObjectivesPanel';
 import { EventChoiceModal } from './components/EventChoiceModal';
 import { Tutorial } from './components/Tutorial';
 import { TurnSummaryModal } from './components/TurnSummaryModal';
-import { TerritoryPanel } from './components/TerritoryPanel';
-import { AlliancePanel } from './components/AlliancePanel';
-import { DiplomacyPanel } from './components/DiplomacyPanel';
-import { ProjectsPanel } from './components/ProjectsPanel';
+import { ActionTabs } from './components/ActionTabs';
+import { AdvisorHint } from './components/AdvisorHint';
 import { ChainEventModal } from './components/ChainEventModal';
 import { CrisisAlertPanel } from './components/CrisisAlert';
 import { DramaticOverlay } from './components/DramaticOverlay';
@@ -40,9 +35,9 @@ function PhaseIndicator() {
   const filled = Math.min(dots, turnInPhase);
 
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="text-gray-400">
-        Phase {gamePhase}: <span className={`font-semibold ${gamePhase === 1 ? 'text-blue-400' : gamePhase === 2 ? 'text-amber-400' : 'text-red-400'}`}>{current.label}</span>
+    <div className={`flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border ${gamePhase === 1 ? 'border-blue-700 bg-blue-950/40' : gamePhase === 2 ? 'border-amber-700 bg-amber-950/40' : 'border-red-700 bg-red-950/40'}`}>
+      <span className="text-gray-300">
+        Phase {gamePhase} : <span className={`font-bold ${gamePhase === 1 ? 'text-blue-400' : gamePhase === 2 ? 'text-amber-400' : 'text-red-400'}`}>{current.label}</span>
       </span>
       <span className="text-gray-600 font-mono text-xs">
         {'●'.repeat(Math.min(filled, 5))}{'○'.repeat(Math.max(0, Math.min(5, dots) - Math.min(filled, 5)))}
@@ -54,6 +49,7 @@ function PhaseIndicator() {
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
+  const player = useGameStore(s => s.countries[s.playerCountry]);
   const victoryAchieved = useGameStore(s => s.victoryAchieved);
   const [showVictoryBanner, setShowVictoryBanner] = useState(false);
   const prevVictory = useRef(false);
@@ -67,7 +63,7 @@ function PlayingLayout() {
   }, [victoryAchieved]);
 
   return (
-    <div className="min-h-screen bg-gray-900 p-4">
+    <div className="min-h-screen starfield-bg p-4">
       <EventChoiceModal />
       <TurnSummaryModal />
       <ChainEventModal />
@@ -82,9 +78,17 @@ function PlayingLayout() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <header className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-black text-white">
-            🌍 <span className="text-blue-400">World</span> State
-          </h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-black text-white">
+              🌍 <span className="text-blue-400">World</span> State
+            </h1>
+            {player && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-800/80 border border-gray-700">
+                <span className="text-xl">{player.flag}</span>
+                <span className="text-white text-sm font-semibold">{player.name}</span>
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-3">
             <PhaseIndicator />
             <button
@@ -93,9 +97,13 @@ function PlayingLayout() {
             >
               📖 Lexique
             </button>
-            <span className="text-gray-500 text-xs">Simulation géopolitique</span>
           </div>
         </header>
+
+        {/* Conseiller */}
+        <div className="mb-3">
+          <AdvisorHint />
+        </div>
 
         {/* News Flash */}
         <div className="mb-4">
@@ -109,24 +117,18 @@ function PlayingLayout() {
             <CrisisAlertPanel />
             <Dashboard />
             <HistoryChart />
-            <TerritoryPanel />
           </div>
 
-          {/* Center column: Map + Reactions */}
+          {/* Center column: Map + tabbed world panel */}
           <div className="space-y-4">
             <WorldMap />
             <WorldPanel />
-            <GlobalMarketsPanel />
-            <AIReactions />
           </div>
 
-          {/* Right column: Objectives + Diplomacy + Alliance + Projects + Decisions */}
+          {/* Right column: Objectives (pinned) + tabbed actions */}
           <div className="space-y-4">
             <ObjectivesPanel />
-            <DiplomacyPanel />
-            <AlliancePanel />
-            <ProjectsPanel />
-            <DecisionPanel />
+            <ActionTabs />
           </div>
         </div>
       </div>

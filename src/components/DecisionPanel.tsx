@@ -194,7 +194,7 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
             <button
               onClick={handleConfirm}
               disabled={loading}
-              className="flex-1 bg-green-600 hover:bg-green-500 text-white py-2 rounded-lg transition-colors disabled:opacity-50 font-medium"
+              className="flex-1 bg-green-600 hover:bg-green-500 text-white py-2 rounded-lg transition-colors disabled:opacity-50 font-medium shadow-lg shadow-green-500/30"
             >
               {loading ? '⏳ Analyse en cours...' : '✅ Confirmer'}
             </button>

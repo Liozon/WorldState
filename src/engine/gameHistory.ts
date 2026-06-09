@@ -9,6 +9,7 @@ export interface GameRecord {
   rank: string;
   reason: string; // game over reason or 'victory'
   objectivesCompleted: number;
+  difficulty?: string; // 'easy' | 'normal' | 'hard'
 }
 
 const STORAGE_KEY = 'worldstate_history';

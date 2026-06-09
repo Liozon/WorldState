@@ -4,6 +4,7 @@ import { useGameStore } from '../store/gameStore';
 import { GameOverReason } from '../engine/types';
 import { COUNTRY_OBJECTIVES } from '../engine/objectives';
 import { saveGameRecord, getRank as getHistoryRank } from '../engine/gameHistory';
+import { DIFFICULTY_LABELS, DIFFICULTY_SCORE_MULTIPLIER } from '../engine/types';
 
 function getRank(score: number): { rank: string; color: string } {
   if (score < 200) return { rank: 'F', color: 'text-red-500' };
@@ -52,6 +53,7 @@ export function GameOver() {
   const score = useGameStore(s => s.score);
   const completedObjectives = useGameStore(s => s.completedObjectives);
   const storePlayerCountry = useGameStore(s => s.playerCountry);
+  const difficulty = useGameStore(s => s.difficulty ?? 'normal');
 
   useEffect(() => {
     if (gameOverReason && playerCountry) {
@@ -64,6 +66,7 @@ export function GameOver() {
         rank: getHistoryRank(score),
         reason: gameOverReason,
         objectivesCompleted: completedObjectives.length,
+        difficulty,
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,6 +98,12 @@ export function GameOver() {
             <h2 className="text-xl font-bold text-red-400 mb-2">{data.title}</h2>
             <div className="text-gray-400 text-sm">
               {playerCountry.flag} {playerCountry.name} — Q{Math.ceil((turn % 4) || 4)} {year} — Tour {turn}
+            </div>
+            <div className="text-gray-400 text-xs mt-1">
+              Difficulté : <span className="text-white font-semibold">{DIFFICULTY_LABELS[difficulty]}</span>
+              {DIFFICULTY_SCORE_MULTIPLIER[difficulty] !== 1 && (
+                <span className="text-amber-400 font-semibold"> (score ×{DIFFICULTY_SCORE_MULTIPLIER[difficulty]})</span>
+              )}
             </div>
           </div>
 
@@ -177,7 +186,7 @@ export function GameOver() {
           {/* Replay Button */}
           <button
             onClick={resetGame}
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition-colors text-lg"
+            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition-colors text-lg shadow-lg shadow-blue-500/30"
           >
             Rejouer
           </button>

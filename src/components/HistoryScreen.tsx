@@ -71,7 +71,7 @@ export function HistoryScreen({ onClose }: HistoryScreenProps) {
                     </span>
                   </div>
                   <div className="text-gray-400 text-xs">{REASON_LABELS[record.reason] ?? record.reason}</div>
-                  <div className="text-gray-500 text-xs">{record.date} · Tour {record.turns} · {record.objectivesCompleted}/3 objectifs</div>
+                  <div className="text-gray-500 text-xs">{record.date} · Tour {record.turns} · {record.objectivesCompleted}/3 objectifs{record.difficulty ? ` · ${record.difficulty === 'easy' ? '🌱 Facile' : record.difficulty === 'hard' ? '🔥 Difficile' : '⚖️ Normal'}` : ''}</div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="text-white font-black text-lg">{record.score}</div>

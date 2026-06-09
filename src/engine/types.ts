@@ -124,6 +124,9 @@ export interface GameState {
   // Phase & crisis system
   gamePhase: GamePhase;
   activeCrises: CrisisAlert[];
+  // Difficulty & onboarding
+  difficulty: Difficulty;
+  expertMode: boolean;
 }
 
 export interface PendingEffect {
@@ -235,6 +238,20 @@ export interface CrisisAlert {
 }
 
 export type GamePhase = 1 | 2 | 3;
+
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
+export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  easy: '🌱 Facile',
+  normal: '⚖️ Normal',
+  hard: '🔥 Difficile',
+};
+
+export const DIFFICULTY_SCORE_MULTIPLIER: Record<Difficulty, number> = {
+  easy: 1,
+  normal: 1,
+  hard: 1.5,
+};
 
 export interface AIReaction {
   press: string;

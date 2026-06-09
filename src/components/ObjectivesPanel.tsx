@@ -18,6 +18,7 @@ export function ObjectivesPanel() {
 
   return (
     <div className={`bg-gray-800 rounded-xl border ${victoryAchieved ? 'border-yellow-500' : 'border-gray-700'} overflow-hidden`}>
+      <div className="h-1 bg-yellow-500" />
       {/* Header */}
       <button
         onClick={() => setCollapsed(!collapsed)}

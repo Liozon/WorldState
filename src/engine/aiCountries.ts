@@ -59,13 +59,15 @@ export function pickAIDecision(country: CountryState): Decision | null {
 
 export function applyAIDecisions(
   countries: Record<CountryId, CountryState>,
-  playerCountry: CountryId
+  playerCountry: CountryId,
+  activity = 1
 ): { countries: Record<CountryId, CountryState>; aiActions: Record<CountryId, string> } {
   const updated = { ...countries };
   const aiActions: Record<string, string> = {};
 
   for (const [id, country] of Object.entries(countries) as [CountryId, CountryState][]) {
     if (id === playerCountry) continue;
+    if (activity < 1 && Math.random() > activity) continue;
 
     const decision = pickAIDecision(country);
     if (!decision) continue;

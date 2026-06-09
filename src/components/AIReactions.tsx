@@ -11,10 +11,12 @@ const REACTION_CARDS = [
 export function AIReactions() {
   const { lastAIReaction } = useGameState();
 
-  if (!lastAIReaction) return null;
+  if (!lastAIReaction) {
+    return <p className="text-gray-500 text-xs text-center py-4">Prenez une décision pour voir les réactions de la presse, de l'opposition et des marchés.</p>;
+  }
 
   return (
-    <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+    <div>
       <h3 className="text-white font-bold mb-3 flex items-center gap-2">
         🤖 Réactions
       </h3>
