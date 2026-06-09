@@ -35,6 +35,8 @@ import {
 } from '../engine/diplomacy';
 import { PROJECTS, Project } from '../engine/projects';
 import { CHAIN_EVENTS, PendingChainEvent, getChainEventById } from '../engine/eventChains';
+import { applyCountryTraits } from '../engine/countryTraits';
+import { CrisisAlert, GamePhase } from '../engine/types';
 
 const initialState: GameState = {
   phase: 'select',
@@ -85,6 +87,9 @@ const initialState: GameState = {
   pendingChainEvents: [],
   activeChainEvent: null,
   pendingChainEventChoice: false,
+  // Phase & crisis
+  gamePhase: 1 as GamePhase,
+  activeCrises: [],
 };
 
 interface GameStore extends GameState {
@@ -130,6 +135,99 @@ function pickRandomEvent(world: GameState['countries'], turn: number): WorldEven
   return eligible[Math.floor(Math.random() * eligible.length)];
 }
 
+function computeActiveCrises(player: CountryState): CrisisAlert[] {
+  const crises: CrisisAlert[] = [];
+
+  // Debt spiral
+  if (player.debtRatio > 120) {
+    const turnsLeft = Math.ceil((200 - player.debtRatio) / Math.max(0.5, player.debtRatio * 0.02));
+    crises.push({
+      id: 'debt_spiral',
+      type: 'debt_spiral',
+      severity: 'critical',
+      title: 'Spirale de la dette — CRITIQUE',
+      description: `Dette à ${player.debtRatio.toFixed(0)}% du PIB — effondrement imminent`,
+      recommendation: 'Recommandation : Restructuration de la dette d\'urgence',
+      turnsUntilGameOver: Math.max(1, turnsLeft),
+    });
+  } else if (player.debtRatio > 90) {
+    crises.push({
+      id: 'debt_spiral',
+      type: 'debt_spiral',
+      severity: 'warning',
+      title: '⚠️ Spirale de la dette',
+      description: `Dette à ${player.debtRatio.toFixed(0)}% du PIB — situation préoccupante`,
+      recommendation: 'Recommandation : Réduire les dépenses publiques',
+    });
+  }
+
+  // Hyperinflation
+  if (player.inflation > 25) {
+    const turnsLeft = Math.ceil((50 - player.inflation) / Math.max(0.5, player.inflation * 0.05));
+    crises.push({
+      id: 'hyperinflation',
+      type: 'hyperinflation',
+      severity: 'critical',
+      title: 'Hyperinflation — CRITIQUE',
+      description: `Inflation à ${player.inflation.toFixed(1)}% — hyperinflation galopante`,
+      recommendation: 'Recommandation : Hausse des taux d\'urgence',
+      turnsUntilGameOver: Math.max(1, turnsLeft),
+    });
+  } else if (player.inflation > 15) {
+    crises.push({
+      id: 'hyperinflation',
+      type: 'hyperinflation',
+      severity: 'warning',
+      title: '⚠️ Inflation élevée',
+      description: `Inflation à ${player.inflation.toFixed(1)}% — risque d'hyperinflation`,
+      recommendation: 'Recommandation : Resserrement monétaire',
+    });
+  }
+
+  // Social collapse
+  if (player.confidence < 20 || player.popularity < 15) {
+    crises.push({
+      id: 'social_collapse',
+      type: 'social_collapse',
+      severity: 'critical',
+      title: 'Effondrement social — CRITIQUE',
+      description: `Confiance ${player.confidence} / Popularité ${player.popularity} — révolution imminente`,
+      recommendation: 'Recommandation : Programme social d\'urgence',
+      turnsUntilGameOver: Math.max(1, Math.min(player.confidence, player.popularity)),
+    });
+  } else if (player.confidence < 30 || player.popularity < 20) {
+    crises.push({
+      id: 'social_collapse',
+      type: 'social_collapse',
+      severity: 'warning',
+      title: '⚠️ Tensions sociales',
+      description: `Confiance ${player.confidence} / Popularité ${player.popularity} — instabilité croissante`,
+      recommendation: 'Recommandation : Augmenter les dépenses sociales',
+    });
+  }
+
+  // Credit default
+  if (player.creditRating === 'D') {
+    crises.push({
+      id: 'credit_default',
+      type: 'credit_default',
+      severity: 'critical',
+      title: '🔴 Défaut de paiement — ALERTE ROUGE',
+      description: 'Note souveraine D — le pays est en défaut de paiement',
+      recommendation: 'Recommandation : Négociations d\'urgence avec le FMI',
+      turnsUntilGameOver: 1,
+    });
+  }
+
+  return crises;
+}
+
+function computeGamePhase(turn: number): GamePhase {
+  if (turn <= 8) return 1;
+  if (turn <= 20) return 2;
+  return 3;
+}
+
 export const useGameStore = create<GameStore>((set, get) => ({
   ...initialState,
 
@@ -150,6 +248,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       pendingChainEvents: [],
       activeChainEvent: null,
       pendingChainEventChoice: false,
+      gamePhase: 1 as GamePhase,
+      activeCrises: [],
     });
   },
 
@@ -298,6 +398,23 @@ export const useGameStore = create<GameStore>((set, get) => ({
     for (const id of COUNTRY_IDS) {
       const marketEffects = applyMarketEffects(countries[id], newMarkets, prevMarkets);
       countries[id] = applyEffects(countries[id], marketEffects);
+    }
+
+    // Apply country traits (after markets are computed)
+    const traitResult = applyCountryTraits(
+      countries,
+      state.playerCountry,
+      state.territories as Record<string, { resource: string; controlledBy: CountryId }>,
+      { energyIndex: newMarkets.energyIndex, prevEnergyIndex: prevMarkets.energyIndex },
+      state.activeSanctions ?? [],
+      state.activeEmbargoes ?? [],
+      state.diplomaticRelations ?? [],
+      newTurn,
+    );
+    countries = traitResult.countries as Record<CountryId, CountryState>;
+    if (traitResult.instabiliteChroniqueFires) {
+      const turkey = countries['turkey'];
+      countries['turkey'] = applyEffects(turkey, { confidence: -3, gdpGrowth: -0.3 });
     }
 
     // 5. Pick random event
@@ -536,6 +653,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       pendingChainEvents: newPendingChainEvents,
       activeChainEvent: firedChainEvent,
       pendingChainEventChoice: !!(firedChainEvent?.choices && firedChainEvent.choices.length > 0),
+      gamePhase: computeGamePhase(newTurn),
+      activeCrises: computeActiveCrises(countries[state.playerCountry]),
     };
 
     // 6. Check game over

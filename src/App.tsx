@@ -20,6 +20,37 @@ import { AlliancePanel } from './components/AlliancePanel';
 import { DiplomacyPanel } from './components/DiplomacyPanel';
 import { ProjectsPanel } from './components/ProjectsPanel';
 import { ChainEventModal } from './components/ChainEventModal';
+import { CrisisAlertPanel } from './components/CrisisAlert';
+import { DramaticOverlay } from './components/DramaticOverlay';
+
+function PhaseIndicator() {
+  const gamePhase = useGameStore(s => (s as any).gamePhase ?? 1);
+  const turn = useGameStore(s => s.turn);
+
+  const phases = [
+    { phase: 1, label: 'Stabilisation', maxTurn: 8 },
+    { phase: 2, label: 'Expansion', maxTurn: 20 },
+    { phase: 3, label: 'Endgame', maxTurn: Infinity },
+  ];
+  const current = phases.find(p => p.phase === gamePhase) ?? phases[0];
+  const prevMax = gamePhase > 1 ? phases[gamePhase - 2].maxTurn : 0;
+  const turnInPhase = turn - prevMax;
+  const phaseDuration = current.maxTurn === Infinity ? '∞' : current.maxTurn - prevMax;
+  const dots = current.maxTurn === Infinity ? 5 : current.maxTurn - prevMax;
+  const filled = Math.min(dots, turnInPhase);
+
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <span className="text-gray-400">
+        Phase {gamePhase}: <span className={`font-semibold ${gamePhase === 1 ? 'text-blue-400' : gamePhase === 2 ? 'text-amber-400' : 'text-red-400'}`}>{current.label}</span>
+      </span>
+      <span className="text-gray-600 font-mono text-xs">
+        {'●'.repeat(Math.min(filled, 5))}{'○'.repeat(Math.max(0, Math.min(5, dots) - Math.min(filled, 5)))}
+      </span>
+      <span className="text-gray-500 text-xs">Tour {turnInPhase}/{phaseDuration}</span>
+    </div>
+  );
+}
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
@@ -40,6 +71,7 @@ function PlayingLayout() {
       <EventChoiceModal />
       <TurnSummaryModal />
       <ChainEventModal />
+      <DramaticOverlay />
       <Tutorial />
       {showGlossary && <Glossary onClose={() => setShowGlossary(false)} />}
       {showVictoryBanner && (
@@ -54,6 +86,7 @@ function PlayingLayout() {
             🌍 <span className="text-blue-400">World</span> State
           </h1>
           <div className="flex items-center gap-3">
+            <PhaseIndicator />
             <button
               onClick={() => setShowGlossary(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500 transition-colors text-sm"
@@ -73,6 +106,7 @@ function PlayingLayout() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Left column: Dashboard */}
           <div className="space-y-4">
+            <CrisisAlertPanel />
             <Dashboard />
             <HistoryChart />
             <TerritoryPanel />

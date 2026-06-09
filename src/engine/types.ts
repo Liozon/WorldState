@@ -121,6 +121,9 @@ export interface GameState {
   pendingChainEvents: import('./eventChains').PendingChainEvent[];
   activeChainEvent: import('./eventChains').ChainEvent | null;
   pendingChainEventChoice: boolean;
+  // Phase & crisis system
+  gamePhase: GamePhase;
+  activeCrises: CrisisAlert[];
 }
 
 export interface PendingEffect {
@@ -218,6 +221,20 @@ export interface Alliance {
     confidenceBonus: number;
   };
 }
+
+export type CrisisSeverity = 'warning' | 'critical';
+
+export interface CrisisAlert {
+  id: string;
+  type: 'debt_spiral' | 'hyperinflation' | 'social_collapse' | 'credit_default';
+  severity: CrisisSeverity;
+  title: string;
+  description: string;
+  recommendation: string;
+  turnsUntilGameOver?: number;
+}
+
+export type GamePhase = 1 | 2 | 3;
 
 export interface AIReaction {
   press: string;
