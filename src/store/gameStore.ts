@@ -8,8 +8,10 @@ import {
   PendingEffect,
   HistoryEntry,
   GameOverReason,
+  TurnSummary,
 } from '../engine/types';
 import { INITIAL_COUNTRIES, COUNTRY_IDS } from '../engine/countries';
+import { INITIAL_TERRITORIES, applyTerritoryBonuses } from '../engine/territories';
 import { applyEffects, applyQuarterEnd, downgradeCreditRating } from '../engine/calculator';
 import { propagateEventEffects } from '../engine/propagation';
 import { WORLD_EVENTS, eventCooldowns } from '../engine/events';
@@ -48,6 +50,8 @@ const initialState: GameState = {
   pendingEventChoice: false,
   worldNews: [],
   propagationReport: [],
+  territories: JSON.parse(JSON.stringify(INITIAL_TERRITORIES)),
+  turnSummary: null,
 };
 
 interface GameStore extends GameState {
@@ -59,6 +63,9 @@ interface GameStore extends GameState {
   resetGame: () => void;
   dismissEvent: () => void;
   resolveEventChoice: (choiceId: string) => void;
+  passWithoutAction: () => void;
+  dismissTurnSummary: () => void;
+  claimTerritory: (territoryId: string) => void;
 }
 
 function checkGameOver(state: GameState): GameOverReason | null {
@@ -157,6 +164,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       history: [...state.history, historyEntry],
       usedDecisions: [...state.usedDecisions, decision.id],
     });
+    get().advanceQuarter();
   },
 
   advanceQuarter: () => {
@@ -205,6 +213,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     for (const id of COUNTRY_IDS) {
       countries[id] = applyQuarterEnd(countries[id]);
     }
+
+    // Apply territory bonuses
+    countries = applyTerritoryBonuses(countries, state.territories) as Record<CountryId, any>;
 
     // 3. Compute new quarter/year
     let newQuarter = ((state.quarter % 4) + 1) as 1 | 2 | 3 | 4;
@@ -284,6 +295,26 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const newWorldNews = generateWorldNews(countries, state.playerCountry, newTurn, prevCountriesSnapshot);
     const newPropagationReport = computePropagationReport(prevCountriesSnapshot, countries, state.playerCountry);
 
+    const oldPlayer = state.countries[state.playerCountry];
+    const newPlayer = countries[state.playerCountry];
+    const newlyCompleted = newCompleted.filter(id => !state.completedObjectives.includes(id));
+    const turnSummary: TurnSummary = {
+      turn: newTurn,
+      quarter: newQuarter,
+      year: newYear,
+      playerDeltas: {
+        gdpGrowth: newPlayer.gdpGrowth - oldPlayer.gdpGrowth,
+        inflation: newPlayer.inflation - oldPlayer.inflation,
+        unemployment: newPlayer.unemployment - oldPlayer.unemployment,
+        debtRatio: newPlayer.debtRatio - oldPlayer.debtRatio,
+        confidence: newPlayer.confidence - oldPlayer.confidence,
+        popularity: newPlayer.popularity - oldPlayer.popularity,
+      },
+      eventTitle: maybeEvent?.title,
+      worldHeadlines: newWorldNews.slice(0, 2).map(n => n.text),
+      objectivesCompleted: newlyCompleted,
+    };
+
     const nextState: Partial<GameState> = {
       countries,
       turn: newTurn,
@@ -303,6 +334,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       pendingEventChoice: !!(maybeEvent?.choices && maybeEvent.choices.length > 0),
       worldNews: newWorldNews,
       propagationReport: newPropagationReport,
+      turnSummary,
     };
 
     // 6. Check game over
@@ -366,7 +398,36 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 
+  passWithoutAction: () => {
+    get().advanceQuarter();
+  },
+
+  dismissTurnSummary: () => {
+    set({ turnSummary: null });
+  },
+
+  claimTerritory: (territoryId: string) => {
+    const state = get();
+    const territory = state.territories[territoryId];
+    if (!territory || !territory.contested) return;
+    const player = state.countries[state.playerCountry];
+    if (player.militaryStrength < 40) return;
+    const newTerritories = {
+      ...state.territories,
+      [territoryId]: { ...territory, controlledBy: state.playerCountry, contested: false },
+    };
+    const updatedPlayer = { ...player, militaryBudget: player.militaryBudget + 0.3 };
+    set({
+      territories: newTerritories,
+      countries: { ...state.countries, [state.playerCountry]: updatedPlayer },
+    });
+  },
+
   resetGame: () => {
-    set({ ...initialState, countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)) });
+    set({
+      ...initialState,
+      countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)),
+      territories: JSON.parse(JSON.stringify(INITIAL_TERRITORIES)),
+    });
   },
 }));

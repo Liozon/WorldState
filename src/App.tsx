@@ -14,6 +14,8 @@ import { WorldPanel } from './components/WorldPanel';
 import { ObjectivesPanel } from './components/ObjectivesPanel';
 import { EventChoiceModal } from './components/EventChoiceModal';
 import { Tutorial } from './components/Tutorial';
+import { TurnSummaryModal } from './components/TurnSummaryModal';
+import { TerritoryPanel } from './components/TerritoryPanel';
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
@@ -32,6 +34,7 @@ function PlayingLayout() {
   return (
     <div className="min-h-screen bg-gray-900 p-4">
       <EventChoiceModal />
+      <TurnSummaryModal />
       <Tutorial />
       {showGlossary && <Glossary onClose={() => setShowGlossary(false)} />}
       {showVictoryBanner && (
@@ -67,6 +70,7 @@ function PlayingLayout() {
           <div className="space-y-4">
             <Dashboard />
             <HistoryChart />
+            <TerritoryPanel />
           </div>
 
           {/* Center column: Map + Reactions */}

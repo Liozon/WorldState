@@ -11,6 +11,7 @@ const CATEGORY_LABELS: Record<DecisionCategory, string> = {
   rates: '📈 Taux',
   diplomacy: '🌍 Diplomatie',
   structural: '🔧 Structurel',
+  military: '⚔️ Militaire',
 };
 
 const RISK_COLORS: Record<Decision['risk'], string> = {
@@ -28,13 +29,13 @@ const RISK_LABELS: Record<Decision['risk'], string> = {
 };
 
 export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
-  const { playerCountry, applyDecision, advanceQuarter } = useGameState();
+  const { playerCountry, applyDecision } = useGameState();
   const { reactToDecision, loading } = useAI();
   const usedDecisions = useGameStore(s => s.usedDecisions);
+  const passWithoutAction = useGameStore(s => s.passWithoutAction);
   const [selectedCategory, setSelectedCategory] = useState<DecisionCategory | null>(null);
   const [selectedDecision, setSelectedDecision] = useState<Decision | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [justPassed, setJustPassed] = useState(false);
 
   if (!playerCountry) return null;
 
@@ -51,17 +52,11 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
   const handleConfirm = async () => {
     if (!selectedDecision) return;
     applyDecision(selectedDecision);
-    await reactToDecision(selectedDecision);
+    reactToDecision(selectedDecision); // fire-and-forget, quarter already advancing
     setConfirming(false);
     setSelectedDecision(null);
     setSelectedCategory(null);
     onApplied?.();
-  };
-
-  const handlePassTurn = () => {
-    setJustPassed(true);
-    advanceQuarter();
-    setTimeout(() => setJustPassed(false), 600);
   };
 
   return (
@@ -69,11 +64,10 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-white font-bold text-lg">Décisions</h3>
         <button
-          onClick={handlePassTurn}
-          disabled={justPassed}
-          className="bg-blue-600 hover:bg-blue-500 text-white text-sm px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+          onClick={passWithoutAction}
+          className="bg-gray-600 hover:bg-gray-500 text-white text-sm px-3 py-1.5 rounded-lg transition-colors"
         >
-          ⏭ Passer le trimestre
+          ⏭ Passer sans agir
         </button>
       </div>
 

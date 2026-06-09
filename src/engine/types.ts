@@ -18,6 +18,37 @@ export interface CountryState {
   creditRating: CreditRating;
   popularity: number;
   relations: Record<CountryId, number>;
+  militaryStrength: number;
+  militaryBudget: number;
+  territories: string[];
+}
+
+export type ResourceType = 'energy' | 'minerals' | 'tech' | 'agriculture' | 'finance';
+
+export interface Territory {
+  id: string;
+  name: string;
+  resource: ResourceType;
+  bonus: Partial<Record<keyof CountryState, number>>;
+  controlledBy: CountryId;
+  contested: boolean;
+}
+
+export interface TurnSummary {
+  turn: number;
+  quarter: number;
+  year: number;
+  playerDeltas: {
+    gdpGrowth: number;
+    inflation: number;
+    unemployment: number;
+    debtRatio: number;
+    confidence: number;
+    popularity: number;
+  };
+  eventTitle?: string;
+  worldHeadlines: string[];
+  objectivesCompleted: string[];
 }
 
 export type CountryId = 'usa' | 'china' | 'brazil' | 'ghana' | 'germany' | 'turkey' | 'india' | 'argentina';
@@ -69,6 +100,8 @@ export interface GameState {
   pendingEventChoice: boolean;
   worldNews: WorldNewsItem[];
   propagationReport: PropagationEffect[];
+  territories: Record<string, Territory>;
+  turnSummary: TurnSummary | null;
 }
 
 export interface PendingEffect {
@@ -116,7 +149,7 @@ export interface ConditionalEffect {
   label: string;
 }
 
-export type DecisionCategory = 'monetary' | 'fiscal' | 'rates' | 'diplomacy' | 'structural';
+export type DecisionCategory = 'monetary' | 'fiscal' | 'rates' | 'diplomacy' | 'structural' | 'military';
 
 export interface EventChoice {
   id: string;

@@ -32,6 +32,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'AA+',
     popularity: 55,
     relations: { ...defaultRelations(), china: -20, russia: 0, germany: 30, india: 15 } as Record<CountryId, number>,
+    militaryStrength: 85,
+    militaryBudget: 3.5,
+    territories: ['sol_silicon', 'sol_reserve'],
   },
   china: {
     id: 'china',
@@ -53,6 +56,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'A+',
     popularity: 52,
     relations: { ...defaultRelations(), usa: -20, germany: 10, brazil: 20 } as Record<CountryId, number>,
+    militaryStrength: 75,
+    militaryBudget: 2.0,
+    territories: ['xyn_factory', 'xyn_energy'],
   },
   brazil: {
     id: 'brazil',
@@ -74,6 +80,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'BB',
     popularity: 45,
     relations: { ...defaultRelations(), china: 20, usa: 10, argentina: 15 } as Record<CountryId, number>,
+    militaryStrength: 40,
+    militaryBudget: 1.5,
+    territories: ['vel_agro'],
   },
   ghana: {
     id: 'ghana',
@@ -95,6 +104,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'CCC',
     popularity: 28,
     relations: { ...defaultRelations(), china: 15, usa: 5 } as Record<CountryId, number>,
+    militaryStrength: 15,
+    militaryBudget: 0.8,
+    territories: ['ket_minerals'],
   },
   germany: {
     id: 'germany',
@@ -116,6 +128,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'AAA',
     popularity: 62,
     relations: { ...defaultRelations(), usa: 30, china: 10, france: 40 } as Record<CountryId, number>,
+    militaryStrength: 55,
+    militaryBudget: 1.8,
+    territories: ['nor_finance', 'nor_tech'],
   },
   turkey: {
     id: 'turkey',
@@ -137,6 +152,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'B',
     popularity: 35,
     relations: { ...defaultRelations(), usa: -10, germany: 15, russia: 10 } as Record<CountryId, number>,
+    militaryStrength: 50,
+    militaryBudget: 2.2,
+    territories: ['ost_energy'],
   },
   india: {
     id: 'india',
@@ -158,6 +176,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'BBB-',
     popularity: 58,
     relations: { ...defaultRelations(), usa: 15, china: -15, brazil: 10 } as Record<CountryId, number>,
+    militaryStrength: 65,
+    militaryBudget: 2.5,
+    territories: ['sin_agro', 'sin_tech'],
   },
   argentina: {
     id: 'argentina',
@@ -179,6 +200,9 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     creditRating: 'CC',
     popularity: 20,
     relations: { ...defaultRelations(), brazil: 15, usa: -5, china: 20 } as Record<CountryId, number>,
+    militaryStrength: 20,
+    militaryBudget: 0.9,
+    territories: ['aur_minerals'],
   },
 };
 
