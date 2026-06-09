@@ -1,6 +1,17 @@
 import React from 'react';
 import { useGameState } from '../hooks/useGameState';
+import { useGameStore } from '../store/gameStore';
 import { GameOverReason } from '../engine/types';
+import { COUNTRY_OBJECTIVES } from '../engine/objectives';
+
+function getRank(score: number): { rank: string; color: string } {
+  if (score < 200) return { rank: 'F', color: 'text-red-500' };
+  if (score < 400) return { rank: 'D', color: 'text-orange-500' };
+  if (score < 600) return { rank: 'C', color: 'text-yellow-500' };
+  if (score < 900) return { rank: 'B', color: 'text-blue-400' };
+  if (score < 1200) return { rank: 'A', color: 'text-green-400' };
+  return { rank: 'S', color: 'text-yellow-300' };
+}
 
 const GAME_OVER_DATA: Record<GameOverReason, { title: string; icon: string; explanation: string; color: string }> = {
   confidence_collapse: {

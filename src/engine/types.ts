@@ -62,6 +62,9 @@ export interface GameState {
     popularity: number;
   }>;
   markets: GlobalMarkets;
+  completedObjectives: string[];
+  victoryAchieved: boolean;
+  score: number;
 }
 
 export interface PendingEffect {

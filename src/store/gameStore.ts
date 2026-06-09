@@ -14,6 +14,7 @@ import { applyEffects, applyQuarterEnd, downgradeCreditRating } from '../engine/
 import { propagateEventEffects } from '../engine/propagation';
 import { WORLD_EVENTS, eventCooldowns } from '../engine/events';
 import { computeMarketsNextTurn, applyMarketEffects } from '../engine/markets';
+import { COUNTRY_OBJECTIVES, computeScore } from '../engine/objectives';
 
 const initialState: GameState = {
   phase: 'select',
@@ -38,6 +39,9 @@ const initialState: GameState = {
     stockTrend: 0,
     goldTrend: 0,
   },
+  completedObjectives: [],
+  victoryAchieved: false,
+  score: 0,
 };
 
 interface GameStore extends GameState {
@@ -249,6 +253,25 @@ export const useGameStore = create<GameStore>((set, get) => ({
       }
     ];
 
+    // Check objectives
+    const objectives = COUNTRY_OBJECTIVES[state.playerCountry];
+    const allObjectives = [objectives.main, objectives.secondary, objectives.bonus];
+    const newCompleted = [...state.completedObjectives];
+    for (const obj of allObjectives) {
+      if (!newCompleted.includes(obj.id)) {
+        if (obj.condition(countries[state.playerCountry], {
+          ...state,
+          countries,
+          turn: newTurn,
+          indicatorHistory: newIndicatorHistory,
+        } as any)) {
+          newCompleted.push(obj.id);
+        }
+      }
+    }
+    const allDone = allObjectives.every(o => newCompleted.includes(o.id));
+    const newScore = computeScore(newCompleted, objectives, newTurn, true);
+
     const nextState: Partial<GameState> = {
       countries,
       turn: newTurn,
@@ -261,6 +284,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       snapshot,
       indicatorHistory: newIndicatorHistory,
       markets: newMarkets,
+      completedObjectives: newCompleted,
+      victoryAchieved: allDone,
+      score: newScore,
     };
 
     // 6. Check game over
