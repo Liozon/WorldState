@@ -59,6 +59,31 @@ export const WORLD_EVENTS: WorldEvent[] = [
       argentina: { inflation: 20.0, gdpGrowth: -1.5, confidence: -10 },
       ghana: { inflation: 6.0, gdpGrowth: -2.5, confidence: -12 },
     },
+    choices: [
+      {
+        id: 'oil_reserves',
+        label: 'Puiser dans les réserves',
+        description: 'Utiliser les réserves stratégiques pour amortir le choc sur les prix',
+        icon: '🛢️',
+        effects: { inflation: -1.5, reserves: -20 },
+        condition: (s) => s.reserves >= 25,
+        conditionLabel: 'Réserves insuffisantes (< 25 Md$)',
+      },
+      {
+        id: 'oil_consumers',
+        label: 'Répercuter sur les consommateurs',
+        description: 'Laisser les prix monter librement, mais protéger les finances publiques',
+        icon: '💸',
+        effects: { inflation: 2.0, popularity: -8, confidence: -5 },
+      },
+      {
+        id: 'oil_subsidies',
+        label: 'Subventionner l\'énergie',
+        description: 'L\'État absorbe le coût pour protéger les citoyens',
+        icon: '🤝',
+        effects: { debtRatio: 3, popularity: 6, inflation: -0.5 },
+      },
+    ],
   },
   {
     id: 'pandemic',
@@ -77,6 +102,29 @@ export const WORLD_EVENTS: WorldEvent[] = [
       argentina: { gdpGrowth: -8.0, unemployment: 4.0, confidence: -20, inflation: 30 },
       ghana: { gdpGrowth: -5.0, unemployment: 4.0, confidence: -20, inflation: 10 },
     },
+    choices: [
+      {
+        id: 'pandemic_lockdown',
+        label: 'Confinement strict',
+        description: 'Fermer l\'économie pour sauver des vies, quitte à tout sacrifier',
+        icon: '🔒',
+        effects: { gdpGrowth: -2.0, unemployment: 2.0, popularity: -5, confidence: -8 },
+      },
+      {
+        id: 'pandemic_balance',
+        label: 'Équilibre santé/économie',
+        description: 'Restrictions ciblées avec soutien économique',
+        icon: '⚖️',
+        effects: { gdpGrowth: -1.0, debtRatio: 5, unemployment: 0.5, popularity: 2 },
+      },
+      {
+        id: 'pandemic_open',
+        label: 'Maintenir l\'économie ouverte',
+        description: 'Priorité à l\'économie, risque sanitaire assumé',
+        icon: '🏭',
+        effects: { gdpGrowth: -0.3, popularity: -10, confidence: -15 },
+      },
+    ],
   },
   {
     id: 'us_rate_hike',
@@ -96,6 +144,33 @@ export const WORLD_EVENTS: WorldEvent[] = [
       china: { gdpGrowth: -0.2, confidence: -2 },
     },
     triggeredBy: (world) => world['usa'].inflation > 6,
+    choices: [
+      {
+        id: 'fed_hike_follow',
+        label: 'Suivre la hausse',
+        description: 'Relever aussi vos taux pour défendre votre monnaie',
+        icon: '📈',
+        effects: { interestRate: 1.0, inflation: -0.8, gdpGrowth: -0.4 },
+      },
+      {
+        id: 'fed_hike_resist',
+        label: 'Maintenir vos taux',
+        description: 'Accepter la pression sur la monnaie pour protéger la croissance',
+        icon: '🛡️',
+        effects: { inflation: 1.2, gdpGrowth: 0.3, reserves: -15 },
+        condition: (s) => s.reserves >= 20,
+        conditionLabel: 'Réserves insuffisantes pour absorber la pression',
+      },
+      {
+        id: 'fed_hike_imf',
+        label: 'Demander un soutien FMI',
+        description: 'Recourir au FMI pour stabiliser sans trop monter les taux',
+        icon: '🏛️',
+        effects: { debtRatio: -5, confidence: -8, interestRate: 0.3 },
+        condition: (s) => s.debtRatio > 60,
+        conditionLabel: 'Le FMI n\'intervient que si la dette dépasse 60% du PIB',
+      },
+    ],
   },
   {
     id: 'china_slowdown',
@@ -156,6 +231,31 @@ export const WORLD_EVENTS: WorldEvent[] = [
     triggeredBy: (world) =>
       world['usa'].relations['china'] !== undefined &&
       world['usa'].relations['china'] < -30,
+    choices: [
+      {
+        id: 'trade_war_neutral',
+        label: 'Rester neutre',
+        description: 'Éviter de prendre parti, maintenir des relations avec les deux blocs',
+        icon: '⚖️',
+        effects: { tradeBalance: -1, confidence: 3 },
+      },
+      {
+        id: 'trade_war_usa_side',
+        label: 'S\'aligner sur Solara Prime',
+        description: 'Rejoindre le bloc occidental en échange de préférences commerciales',
+        icon: '🌟',
+        effects: { gdpGrowth: 0.5, reserves: 10 },
+      },
+      {
+        id: 'trade_war_china_side',
+        label: 'S\'aligner sur Xyndor',
+        description: 'Rejoindre le bloc oriental pour accéder à de nouveaux marchés',
+        icon: '🪐',
+        effects: { gdpGrowth: 0.5, reserves: 8 },
+        condition: (s) => !(['usa'] as string[]).includes(s.id),
+        conditionLabel: 'Non disponible pour Solara Prime',
+      },
+    ],
   },
   {
     id: 'sovereign_debt_restructuring',
@@ -305,6 +405,49 @@ export const WORLD_EVENTS: WorldEvent[] = [
     },
     triggeredBy: (world) =>
       Object.values(world).filter((c) => c.inflation > 10).length >= 3,
+  },
+  {
+    id: 'capital_flight',
+    title: 'Fuite des capitaux',
+    description: 'Les investisseurs étrangers retirent massivement leurs capitaux, déstabilisant la monnaie.',
+    lesson: '2013 – Le "taper tantrum" a déclenché une fuite massive des capitaux des marchés émergents.',
+    probability: 0.07,
+    cooldownTurns: 8,
+    effects: {
+      turkey: { reserves: -25, confidence: -18, inflation: 8 },
+      argentina: { reserves: -20, confidence: -20, inflation: 15 },
+      ghana: { reserves: -12, confidence: -15, inflation: 6 },
+      brazil: { reserves: -20, confidence: -12, gdpGrowth: -0.8 },
+      india: { reserves: -10, confidence: -8, gdpGrowth: -0.5 },
+      usa: { confidence: 5 },
+      germany: { confidence: 3 },
+      china: { confidence: -2, reserves: -5 },
+    },
+    triggeredBy: (world) =>
+      world['usa'].interestRate > 8 || world['turkey'].inflation > 50,
+    choices: [
+      {
+        id: 'capital_controls',
+        label: 'Contrôle des capitaux',
+        description: 'Bloquer temporairement les sorties de capitaux',
+        icon: '🚧',
+        effects: { confidence: -10, reserves: 15, gdpGrowth: -0.5 },
+      },
+      {
+        id: 'capital_rate_hike',
+        label: 'Hausse d\'urgence des taux',
+        description: 'Offrir des rendements élevés pour retenir les investisseurs',
+        icon: '🔥',
+        effects: { interestRate: 3.0, inflation: -0.5, gdpGrowth: -1.2 },
+      },
+      {
+        id: 'capital_imf',
+        label: 'Appel au FMI',
+        description: 'Demander une ligne de crédit préventive pour rassurer les marchés',
+        icon: '🆘',
+        effects: { confidence: 8, debtRatio: -8, popularity: -6 },
+      },
+    ],
   },
   {
     id: 'banking_reform',
