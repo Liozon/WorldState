@@ -102,6 +102,9 @@ export interface GameState {
   propagationReport: PropagationEffect[];
   territories: Record<string, Territory>;
   turnSummary: TurnSummary | null;
+  aiActions: Partial<Record<CountryId, string>>;
+  alliances: Alliance[];
+  playerAlliance: string | null;
 }
 
 export interface PendingEffect {
@@ -186,6 +189,18 @@ export interface PropagationEffect {
   indicator: string;
   delta: number;
   label: string;
+}
+
+export interface Alliance {
+  id: string;
+  name: string;
+  members: CountryId[];
+  type: 'economic' | 'military' | 'both';
+  bonuses: {
+    tradeBonus: number;      // gdpGrowth bonus per member
+    defenseBonus: number;    // militaryStrength bonus
+    confidenceBonus: number;
+  };
 }
 
 export interface AIReaction {

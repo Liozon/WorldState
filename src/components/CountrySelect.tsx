@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CountryId } from '../engine/types';
 import { INITIAL_COUNTRIES, COUNTRY_IDS } from '../engine/countries';
 import { useGameStore } from '../store/gameStore';
+import { HistoryScreen } from './HistoryScreen';
 
 const TIER_LABELS = {
   hyperpuissance: { label: 'Hyperpuissance', color: 'bg-purple-700 text-purple-200' },
@@ -19,9 +20,11 @@ const DIFFICULTY: Record<string, { label: string; color: string }> = {
 
 export function CountrySelect() {
   const startGame = useGameStore((s) => s.startGame);
+  const [showHistory, setShowHistory] = useState(false);
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center p-6">
+      {showHistory && <HistoryScreen onClose={() => setShowHistory(false)} />}
       <div className="max-w-5xl w-full">
         {/* Title */}
         <div className="text-center mb-10">
@@ -34,6 +37,12 @@ export function CountrySelect() {
           <p className="text-gray-500 text-sm mt-2">
             Dirigez un pays à travers les crises mondiales. Chaque décision a des conséquences.
           </p>
+          <button
+            onClick={() => setShowHistory(true)}
+            className="mt-4 px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500 transition-colors text-sm"
+          >
+            📜 Historique
+          </button>
         </div>
 
         {/* Country Grid */}

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   GameState,
   CountryId,
+  CountryState,
   Decision,
   WorldEvent,
   AIReaction,
@@ -19,6 +20,8 @@ import { computeMarketsNextTurn, applyMarketEffects } from '../engine/markets';
 import { COUNTRY_OBJECTIVES, computeScore } from '../engine/objectives';
 import { generateWorldNews } from '../engine/newsGenerator';
 import { computePropagationReport } from '../engine/propagationReport';
+import { applyAIDecisions } from '../engine/aiCountries';
+import { INITIAL_ALLIANCES, applyAllianceBonuses, getAllianceForCountry } from '../engine/alliances';
 
 const initialState: GameState = {
   phase: 'select',
@@ -52,6 +55,9 @@ const initialState: GameState = {
   propagationReport: [],
   territories: JSON.parse(JSON.stringify(INITIAL_TERRITORIES)),
   turnSummary: null,
+  aiActions: {},
+  alliances: JSON.parse(JSON.stringify(INITIAL_ALLIANCES)),
+  playerAlliance: null,
 };
 
 interface GameStore extends GameState {
@@ -66,6 +72,8 @@ interface GameStore extends GameState {
   passWithoutAction: () => void;
   dismissTurnSummary: () => void;
   claimTerritory: (territoryId: string) => void;
+  joinAlliance: (allianceId: string) => void;
+  createAlliance: (name: string, type: import('../engine/types').Alliance['type'], targetCountry: CountryId) => void;
 }
 
 function checkGameOver(state: GameState): GameOverReason | null {
@@ -217,6 +225,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // Apply territory bonuses
     countries = applyTerritoryBonuses(countries, state.territories) as Record<CountryId, any>;
 
+    // Apply AI decisions for non-player countries
+    const aiResult = applyAIDecisions(countries, state.playerCountry);
+    countries = aiResult.countries as Record<CountryId, CountryState>;
+    const newAiActions = aiResult.aiActions;
+
+    // Apply alliance bonuses
+    countries = applyAllianceBonuses(countries, state.alliances) as Record<CountryId, CountryState>;
+
+    // Set playerAlliance
+    const playerAlli = getAllianceForCountry(state.alliances, state.playerCountry);
+
     // 3. Compute new quarter/year
     let newQuarter = ((state.quarter % 4) + 1) as 1 | 2 | 3 | 4;
     let newYear = state.year;
@@ -335,6 +354,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       worldNews: newWorldNews,
       propagationReport: newPropagationReport,
       turnSummary,
+      aiActions: newAiActions,
+      playerAlliance: playerAlli?.id ?? state.playerAlliance,
     };
 
     // 6. Check game over
@@ -423,11 +444,47 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 
+  joinAlliance: (allianceId: string) => {
+    const state = get();
+    const alliance = state.alliances.find(a => a.id === allianceId);
+    if (!alliance) return;
+    const updatedAlliances = state.alliances.map(a =>
+      a.id === allianceId ? { ...a, members: [...a.members, state.playerCountry] } : a
+    );
+    set({ alliances: updatedAlliances, playerAlliance: allianceId });
+  },
+
+  createAlliance: (name: string, type: import('../engine/types').Alliance['type'], targetCountry: CountryId) => {
+    const state = get();
+    const newAlliance: import('../engine/types').Alliance = {
+      id: `alliance_${Date.now()}`,
+      name,
+      members: [state.playerCountry, targetCountry],
+      type,
+      bonuses: {
+        tradeBonus: type === 'economic' || type === 'both' ? 0.25 : 0.1,
+        defenseBonus: type === 'military' || type === 'both' ? 8 : 2,
+        confidenceBonus: 2,
+      },
+    };
+    const player = state.countries[state.playerCountry];
+    const updatedRelations = { ...player.relations, [targetCountry]: (player.relations[targetCountry] ?? 0) + 20 };
+    set({
+      alliances: [...state.alliances, newAlliance],
+      playerAlliance: newAlliance.id,
+      countries: {
+        ...state.countries,
+        [state.playerCountry]: { ...player, relations: updatedRelations },
+      },
+    });
+  },
+
   resetGame: () => {
     set({
       ...initialState,
       countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)),
       territories: JSON.parse(JSON.stringify(INITIAL_TERRITORIES)),
+      alliances: JSON.parse(JSON.stringify(INITIAL_ALLIANCES)),
     });
   },
 }));

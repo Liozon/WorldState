@@ -16,6 +16,7 @@ import { EventChoiceModal } from './components/EventChoiceModal';
 import { Tutorial } from './components/Tutorial';
 import { TurnSummaryModal } from './components/TurnSummaryModal';
 import { TerritoryPanel } from './components/TerritoryPanel';
+import { AlliancePanel } from './components/AlliancePanel';
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
@@ -81,9 +82,10 @@ function PlayingLayout() {
             <AIReactions />
           </div>
 
-          {/* Right column: Objectives + Decisions */}
+          {/* Right column: Objectives + Alliance + Decisions */}
           <div className="space-y-4">
             <ObjectivesPanel />
+            <AlliancePanel />
             <DecisionPanel />
           </div>
         </div>

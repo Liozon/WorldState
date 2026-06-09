@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useGameState } from '../hooks/useGameState';
 import { useGameStore } from '../store/gameStore';
 import { GameOverReason } from '../engine/types';
 import { COUNTRY_OBJECTIVES } from '../engine/objectives';
+import { saveGameRecord, getRank as getHistoryRank } from '../engine/gameHistory';
 
 function getRank(score: number): { rank: string; color: string } {
   if (score < 200) return { rank: 'F', color: 'text-red-500' };
@@ -51,6 +52,23 @@ export function GameOver() {
   const score = useGameStore(s => s.score);
   const completedObjectives = useGameStore(s => s.completedObjectives);
   const storePlayerCountry = useGameStore(s => s.playerCountry);
+
+  useEffect(() => {
+    if (gameOverReason && playerCountry) {
+      saveGameRecord({
+        countryId: storePlayerCountry,
+        countryName: playerCountry.name,
+        countryFlag: playerCountry.flag,
+        turns: turn,
+        score,
+        rank: getHistoryRank(score),
+        reason: gameOverReason,
+        objectivesCompleted: completedObjectives.length,
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!gameOverReason || !playerCountry) return null;
 
   const data = GAME_OVER_DATA[gameOverReason];

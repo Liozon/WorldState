@@ -24,16 +24,28 @@ export function computeUnemploymentDelta(state: CountryState): number {
 }
 
 export function computeConfidenceDelta(state: CountryState, externalShock: number = 0): number {
-  const inflationPenalty = state.inflation > 5 ? -(state.inflation - 5) * 0.8 : 0;
-  const unemploymentPenalty = state.unemployment > 8 ? -(state.unemployment - 8) * 0.6 : 0;
-  const debtPenalty = state.debtRatio > 100 ? -(state.debtRatio - 100) * 0.1 : 0;
+  // Tier-based resilience: harder countries have built-in resistance to confidence collapse
+  const tierResilience: Record<string, number> = {
+    hyperpuissance: 1.0,
+    puissance: 0.85,
+    emergent: 0.65,
+    petit_etat: 0.5,
+  };
+  const r = tierResilience[state.tier] ?? 1.0;
+
+  const inflationPenalty = state.inflation > 5 ? -(state.inflation - 5) * 0.8 * r : 0;
+  const unemploymentPenalty = state.unemployment > 8 ? -(state.unemployment - 8) * 0.6 * r : 0;
+  const debtPenalty = state.debtRatio > 100 ? -(state.debtRatio - 100) * 0.1 * r : 0;
   const ratingBonus = getRatingScore(state.creditRating) > 12 ? 1.5 : 0;
   const noise = (Math.random() - 0.5) * 2;
   return inflationPenalty + unemploymentPenalty + debtPenalty + ratingBonus + externalShock + noise;
 }
 
 export function computeDebtDelta(state: CountryState, primaryBalance: number): number {
-  const snowball = (state.debtRatio * (state.interestRate - state.gdpGrowth)) / 100;
+  const rawSnowball = (state.debtRatio * (state.interestRate - state.gdpGrowth)) / 100;
+  // Cap snowball at 8% per quarter for emergent, 5% for petit_etat
+  const maxSnowball = state.tier === 'petit_etat' ? 5 : state.tier === 'emergent' ? 8 : Infinity;
+  const snowball = Math.min(rawSnowball, maxSnowball);
   const primaryEffect = -primaryBalance;
   const ratingEffect =
     state.tier !== 'hyperpuissance' && getRatingScore(state.creditRating) < 8
@@ -139,7 +151,9 @@ export function applyQuarterEnd(state: CountryState, externalShock: number = 0):
 
   if (next.tier !== 'hyperpuissance') {
     const ratingPremium = Math.max(0, (10 - getRatingScore(next.creditRating)) * 0.3);
-    next.interestRate = clamp(next.interestRate + ratingPremium * 0.1, 0, 30);
+    // Emergent/petit_etat already have high rates — slow down escalation
+    const rateIncreaseCap = next.tier === 'petit_etat' ? 0.5 : next.tier === 'emergent' ? 1.0 : 2.0;
+    next.interestRate = clamp(next.interestRate + Math.min(ratingPremium * 0.1, rateIncreaseCap), 0, 150);
   }
 
   return next;
