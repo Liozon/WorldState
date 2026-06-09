@@ -48,10 +48,16 @@ const GAME_OVER_DATA: Record<GameOverReason, { title: string; icon: string; expl
 
 export function GameOver() {
   const { gameOverReason, history, playerCountry, resetGame, year, turn } = useGameState();
+  const score = useGameStore(s => s.score);
+  const completedObjectives = useGameStore(s => s.completedObjectives);
+  const storePlayerCountry = useGameStore(s => s.playerCountry);
   if (!gameOverReason || !playerCountry) return null;
 
   const data = GAME_OVER_DATA[gameOverReason];
   const last5 = history.slice(-5);
+  const { rank, color: rankColor } = getRank(score);
+  const objectives = COUNTRY_OBJECTIVES[storePlayerCountry];
+  const allObjectives = objectives ? [objectives.main, objectives.secondary, objectives.bonus] : [];
 
   // Simple mini indicators from player
   const indicators = [
@@ -73,6 +79,38 @@ export function GameOver() {
               {playerCountry.flag} {playerCountry.name} — Q{Math.ceil((turn % 4) || 4)} {year} — Tour {turn}
             </div>
           </div>
+
+          {/* Score & Rank */}
+          <div className="flex items-center justify-center gap-6 bg-gray-900 rounded-xl p-4 mb-6">
+            <div className="text-center">
+              <div className="text-4xl font-black text-amber-400">{score}</div>
+              <div className="text-xs text-gray-400 mt-1">points</div>
+            </div>
+            <div className="w-px h-12 bg-gray-700" />
+            <div className="text-center">
+              <div className={`text-5xl font-black ${rankColor}`}>{rank}</div>
+              <div className="text-xs text-gray-400 mt-1">rang</div>
+            </div>
+          </div>
+
+          {/* Objectives summary */}
+          {allObjectives.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-white font-bold mb-2">Objectifs</h3>
+              <div className="space-y-1">
+                {allObjectives.map((obj) => {
+                  const done = completedObjectives.includes(obj.id);
+                  return (
+                    <div key={obj.id} className={`flex items-center gap-2 p-2 rounded-lg text-sm ${done ? 'bg-green-900 bg-opacity-30' : 'bg-gray-900'}`}>
+                      <span>{done ? '✅' : '❌'}</span>
+                      <span className={done ? 'text-green-400' : 'text-gray-500'}>{obj.label}</span>
+                      <span className={`ml-auto text-xs ${done ? 'text-green-400' : 'text-gray-600'}`}>+{obj.points} pts</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Explanation */}
           <div className="bg-gray-700 rounded-lg p-4 mb-6 text-gray-300 text-sm leading-relaxed">
@@ -123,7 +161,7 @@ export function GameOver() {
             onClick={resetGame}
             className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition-colors text-lg"
           >
-            🔄 Rejouer
+            Rejouer
           </button>
         </div>
       </div>

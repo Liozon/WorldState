@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useGameStore } from './store/gameStore';
 import { CountrySelect } from './components/CountrySelect';
 import { Dashboard } from './components/Dashboard';
@@ -10,13 +10,30 @@ import { GameOver } from './components/GameOver';
 import { Glossary } from './components/Glossary';
 import { HistoryChart } from './components/HistoryChart';
 import { GlobalMarketsPanel } from './components/GlobalMarketsPanel';
+import { ObjectivesPanel } from './components/ObjectivesPanel';
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
+  const victoryAchieved = useGameStore(s => s.victoryAchieved);
+  const [showVictoryBanner, setShowVictoryBanner] = useState(false);
+  const prevVictory = useRef(false);
+
+  useEffect(() => {
+    if (victoryAchieved && !prevVictory.current) {
+      setShowVictoryBanner(true);
+      prevVictory.current = true;
+      setTimeout(() => setShowVictoryBanner(false), 5000);
+    }
+  }, [victoryAchieved]);
 
   return (
     <div className="min-h-screen bg-gray-900 p-4">
       {showGlossary && <Glossary onClose={() => setShowGlossary(false)} />}
+      {showVictoryBanner && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-yellow-500 text-black px-6 py-3 rounded-xl font-bold text-lg shadow-2xl animate-bounce">
+          Tous les objectifs accomplis ! Le jeu continue...
+        </div>
+      )}
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <header className="flex items-center justify-between mb-6">
@@ -54,8 +71,9 @@ function PlayingLayout() {
             <AIReactions />
           </div>
 
-          {/* Right column: Decisions */}
-          <div>
+          {/* Right column: Objectives + Decisions */}
+          <div className="space-y-4">
+            <ObjectivesPanel />
             <DecisionPanel />
           </div>
         </div>
