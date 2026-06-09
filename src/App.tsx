@@ -17,6 +17,9 @@ import { Tutorial } from './components/Tutorial';
 import { TurnSummaryModal } from './components/TurnSummaryModal';
 import { TerritoryPanel } from './components/TerritoryPanel';
 import { AlliancePanel } from './components/AlliancePanel';
+import { DiplomacyPanel } from './components/DiplomacyPanel';
+import { ProjectsPanel } from './components/ProjectsPanel';
+import { ChainEventModal } from './components/ChainEventModal';
 
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
@@ -36,6 +39,7 @@ function PlayingLayout() {
     <div className="min-h-screen bg-gray-900 p-4">
       <EventChoiceModal />
       <TurnSummaryModal />
+      <ChainEventModal />
       <Tutorial />
       {showGlossary && <Glossary onClose={() => setShowGlossary(false)} />}
       {showVictoryBanner && (
@@ -82,10 +86,12 @@ function PlayingLayout() {
             <AIReactions />
           </div>
 
-          {/* Right column: Objectives + Alliance + Decisions */}
+          {/* Right column: Objectives + Diplomacy + Alliance + Projects + Decisions */}
           <div className="space-y-4">
             <ObjectivesPanel />
+            <DiplomacyPanel />
             <AlliancePanel />
+            <ProjectsPanel />
             <DecisionPanel />
           </div>
         </div>

@@ -47,8 +47,10 @@ export interface TurnSummary {
     popularity: number;
   };
   eventTitle?: string;
+  chainEventTitle?: string;
   worldHeadlines: string[];
   objectivesCompleted: string[];
+  projectCompleted?: string;
 }
 
 export type CountryId = 'usa' | 'china' | 'brazil' | 'ghana' | 'germany' | 'turkey' | 'india' | 'argentina';
@@ -105,6 +107,20 @@ export interface GameState {
   aiActions: Partial<Record<CountryId, string>>;
   alliances: Alliance[];
   playerAlliance: string | null;
+  // Diplomacy
+  diplomaticCapital: number;
+  diplomaticRelations: import('./diplomacy').DiplomaticRelation[];
+  activeDeals: import('./diplomacy').ActiveDeal[];
+  activeSanctions: import('./diplomacy').ActiveSanction[];
+  activeEmbargoes: import('./diplomacy').ActiveEmbargo[];
+  spyIntel: import('./diplomacy').SpyIntel[];
+  // Projects
+  activeProject: { projectId: string; turnsLeft: number } | null;
+  completedProjects: string[];
+  // Event chains
+  pendingChainEvents: import('./eventChains').PendingChainEvent[];
+  activeChainEvent: import('./eventChains').ChainEvent | null;
+  pendingChainEventChoice: boolean;
 }
 
 export interface PendingEffect {

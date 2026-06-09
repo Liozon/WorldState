@@ -8,7 +8,9 @@ export function TurnSummaryModal() {
   const pendingEventChoice = useGameStore(s => s.pendingEventChoice);
   const playerCountry = useGameStore(s => s.playerCountry);
 
-  if (!summary || pendingEventChoice) return null;
+  const pendingChainEventChoice = useGameStore(s => s.pendingChainEventChoice);
+
+  if (!summary || pendingEventChoice || pendingChainEventChoice) return null;
 
   const objectives = COUNTRY_OBJECTIVES[playerCountry];
   const allObjs = objectives ? [objectives.main, objectives.secondary, objectives.bonus] : [];
@@ -47,6 +49,18 @@ export function TurnSummaryModal() {
           {summary.eventTitle && (
             <div className="bg-amber-950 border border-amber-700 rounded-lg p-3 text-sm text-amber-300">
               🌍 <span className="font-medium">Événement :</span> {summary.eventTitle}
+            </div>
+          )}
+
+          {summary.chainEventTitle && (
+            <div className="bg-purple-950 border border-purple-700 rounded-lg p-3 text-sm text-purple-300">
+              ⛓️ <span className="font-medium">Événement en chaîne :</span> {summary.chainEventTitle}
+            </div>
+          )}
+
+          {summary.projectCompleted && (
+            <div className="bg-green-950 border border-green-700 rounded-lg p-3 text-sm text-green-300">
+              🔬 <span className="font-medium">Projet terminé :</span> {summary.projectCompleted}
             </div>
           )}
 

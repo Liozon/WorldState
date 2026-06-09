@@ -22,6 +22,19 @@ import { generateWorldNews } from '../engine/newsGenerator';
 import { computePropagationReport } from '../engine/propagationReport';
 import { applyAIDecisions } from '../engine/aiCountries';
 import { INITIAL_ALLIANCES, applyAllianceBonuses, getAllianceForCountry } from '../engine/alliances';
+import {
+  DiplomaticAction,
+  DiplomaticRelation,
+  ActiveDeal,
+  ActiveSanction,
+  ActiveEmbargo,
+  SpyIntel,
+  DIPLOMATIC_ACTION_COSTS,
+  getInitialRelations,
+  peaceOfferNextStatus,
+} from '../engine/diplomacy';
+import { PROJECTS, Project } from '../engine/projects';
+import { CHAIN_EVENTS, PendingChainEvent, getChainEventById } from '../engine/eventChains';
 
 const initialState: GameState = {
   phase: 'select',
@@ -58,6 +71,20 @@ const initialState: GameState = {
   aiActions: {},
   alliances: JSON.parse(JSON.stringify(INITIAL_ALLIANCES)),
   playerAlliance: null,
+  // Diplomacy
+  diplomaticCapital: 3,
+  diplomaticRelations: [],
+  activeDeals: [],
+  activeSanctions: [],
+  activeEmbargoes: [],
+  spyIntel: [],
+  // Projects
+  activeProject: null,
+  completedProjects: [],
+  // Event chains
+  pendingChainEvents: [],
+  activeChainEvent: null,
+  pendingChainEventChoice: false,
 };
 
 interface GameStore extends GameState {
@@ -74,6 +101,10 @@ interface GameStore extends GameState {
   claimTerritory: (territoryId: string) => void;
   joinAlliance: (allianceId: string) => void;
   createAlliance: (name: string, type: import('../engine/types').Alliance['type'], targetCountry: CountryId) => void;
+  applyDiplomaticAction: (targetId: CountryId, action: DiplomaticAction) => void;
+  startProject: (projectId: string) => void;
+  resolveChainEventChoice: (choiceId: string) => void;
+  dismissChainEvent: () => void;
 }
 
 function checkGameOver(state: GameState): GameOverReason | null {
@@ -108,6 +139,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
       phase: 'playing',
       playerCountry: country,
       countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)),
+      diplomaticRelations: getInitialRelations(country),
+      diplomaticCapital: 3,
+      activeDeals: [],
+      activeSanctions: [],
+      activeEmbargoes: [],
+      spyIntel: [],
+      activeProject: null,
+      completedProjects: [],
+      pendingChainEvents: [],
+      activeChainEvent: null,
+      pendingChainEventChoice: false,
     });
   },
 
@@ -265,6 +307,132 @@ export const useGameStore = create<GameStore>((set, get) => ({
       countries = propagateEventEffects(countries, maybeEvent);
     }
 
+    // Apply diplomatic effects (sanctions, embargoes, trade deals)
+    const newActiveSanctions: ActiveSanction[] = [];
+    for (const sanction of (state.activeSanctions ?? [])) {
+      if (sanction.turnsLeft > 1) {
+        newActiveSanctions.push({ ...sanction, turnsLeft: sanction.turnsLeft - 1 });
+        // Apply sanction effects to target
+        const target = countries[sanction.countryId];
+        if (target) {
+          countries[sanction.countryId] = applyEffects(target, {
+            gdpGrowth: sanction.gdpPenalty,
+            confidence: sanction.confidencePenalty,
+          });
+        }
+      }
+    }
+
+    const newActiveEmbargoes: ActiveEmbargo[] = [];
+    for (const embargo of (state.activeEmbargoes ?? [])) {
+      if (embargo.turnsLeft > 1) {
+        newActiveEmbargoes.push({ ...embargo, turnsLeft: embargo.turnsLeft - 1 });
+        // Apply embargo effects
+        const target = countries[embargo.countryId];
+        if (target) {
+          countries[embargo.countryId] = applyEffects(target, { gdpGrowth: -1.0 });
+        }
+        // Cost to player
+        const playerCountryState = countries[state.playerCountry];
+        countries[state.playerCountry] = applyEffects(playerCountryState, { gdpGrowth: -0.2 });
+      }
+    }
+
+    const newActiveDeals: ActiveDeal[] = [];
+    for (const deal of (state.activeDeals ?? [])) {
+      if (deal.turnsLeft > 1) {
+        newActiveDeals.push({ ...deal, turnsLeft: deal.turnsLeft - 1 });
+        // Apply trade deal bonus to player
+        const playerCountryState = countries[state.playerCountry];
+        countries[state.playerCountry] = applyEffects(playerCountryState, { gdpGrowth: deal.bonus });
+      }
+    }
+
+    // Decrement spy intel
+    const newSpyIntel: SpyIntel[] = (state.spyIntel ?? [])
+      .filter(s => s.turnsLeft > 1)
+      .map(s => ({ ...s, turnsLeft: s.turnsLeft - 1 }));
+
+    // Replenish diplomatic capital (+1 per turn, max 5)
+    const newDiplomaticCapital = Math.min(5, (state.diplomaticCapital ?? 3) + 1);
+
+    // Handle project progress
+    let newActiveProject = state.activeProject ? { ...state.activeProject } : null;
+    let newCompletedProjects = [...(state.completedProjects ?? [])];
+    let projectCompletedLabel: string | undefined;
+    if (newActiveProject) {
+      newActiveProject.turnsLeft -= 1;
+      if (newActiveProject.turnsLeft <= 0) {
+        // Apply permanent effects
+        const proj = PROJECTS.find(p => p.id === newActiveProject!.projectId);
+        if (proj) {
+          const playerCountryState = countries[state.playerCountry];
+          let updatedPlayer = applyEffects(playerCountryState, proj.permanentEffects as Partial<Record<keyof CountryState, number>>);
+          updatedPlayer = applyEffects(updatedPlayer, proj.completionBonus as Partial<Record<keyof CountryState, number>>);
+          countries[state.playerCountry] = updatedPlayer;
+          projectCompletedLabel = proj.label;
+        }
+        newCompletedProjects = [...newCompletedProjects, newActiveProject.projectId];
+        newActiveProject = null;
+      }
+    }
+
+    // Handle event chains
+    let newPendingChainEvents: PendingChainEvent[] = [...(state.pendingChainEvents ?? [])];
+    let firedChainEvent = null;
+
+    // Fire pending chain events that are due
+    const duePending = newPendingChainEvents.filter(p => p.fireOnTurn <= newTurn);
+    newPendingChainEvents = newPendingChainEvents.filter(p => p.fireOnTurn > newTurn);
+
+    if (duePending.length > 0) {
+      const dueEvent = getChainEventById(duePending[0].eventId);
+      if (dueEvent) {
+        firedChainEvent = dueEvent;
+        // Apply chain event effects to all countries
+        for (const [countryId, effects] of Object.entries(dueEvent.effects)) {
+          const target = countries[countryId as CountryId];
+          if (target && effects) {
+            countries[countryId as CountryId] = applyEffects(target, effects as Partial<Record<keyof CountryState, number>>);
+          }
+        }
+      }
+    }
+
+    // Check trigger conditions for new chain events
+    if (maybeEvent?.id === 'global_financial_crisis') {
+      newPendingChainEvents.push({ eventId: 'capital_flight_chain', fireOnTurn: newTurn + 2, sourceEventId: 'global_financial_crisis' });
+    }
+
+    if (maybeEvent?.id === 'climate_disaster') {
+      newPendingChainEvents.push({ eventId: 'international_aid', fireOnTurn: newTurn + 1, sourceEventId: 'climate_disaster' });
+    }
+
+    // Inflation spiral -> general strike
+    const inflationCountries = COUNTRY_IDS.filter(id => countries[id].inflation > 12);
+    if (inflationCountries.length > 0 && !newPendingChainEvents.some(p => p.eventId === 'general_strike')) {
+      newPendingChainEvents.push({ eventId: 'general_strike', fireOnTurn: newTurn + 1 });
+    }
+
+    // Arms race condition
+    const highMilitary = COUNTRY_IDS.some(id => countries[id].militaryStrength > 80);
+    if (highMilitary && !newPendingChainEvents.some(p => p.eventId === 'arms_race')) {
+      newPendingChainEvents.push({ eventId: 'arms_race', fireOnTurn: newTurn + 1 });
+    }
+
+    // Tech boom -> talent attraction if player completed digital project
+    if (projectCompletedLabel) {
+      const completedProj = PROJECTS.find(p => p.label === projectCompletedLabel);
+      if (completedProj?.category === 'digital') {
+        newPendingChainEvents.push({ eventId: 'talent_attraction', fireOnTurn: newTurn + 1 });
+      }
+    }
+
+    // Climate disaster 5% chance
+    if (Math.random() < 0.05 && !newPendingChainEvents.some(p => p.eventId === 'international_aid')) {
+      newPendingChainEvents.push({ eventId: 'international_aid', fireOnTurn: newTurn + 1 });
+    }
+
     const newHistory = [...state.history, ...appliedEffects];
     if (maybeEvent) {
       newHistory.push({
@@ -330,8 +498,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
         popularity: newPlayer.popularity - oldPlayer.popularity,
       },
       eventTitle: maybeEvent?.title,
+      chainEventTitle: firedChainEvent?.title,
       worldHeadlines: newWorldNews.slice(0, 2).map(n => n.text),
       objectivesCompleted: newlyCompleted,
+      projectCompleted: projectCompletedLabel,
     };
 
     const nextState: Partial<GameState> = {
@@ -356,6 +526,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
       turnSummary,
       aiActions: newAiActions,
       playerAlliance: playerAlli?.id ?? state.playerAlliance,
+      diplomaticCapital: newDiplomaticCapital,
+      activeSanctions: newActiveSanctions,
+      activeEmbargoes: newActiveEmbargoes,
+      activeDeals: newActiveDeals,
+      spyIntel: newSpyIntel,
+      activeProject: newActiveProject,
+      completedProjects: newCompletedProjects,
+      pendingChainEvents: newPendingChainEvents,
+      activeChainEvent: firedChainEvent,
+      pendingChainEventChoice: !!(firedChainEvent?.choices && firedChainEvent.choices.length > 0),
     };
 
     // 6. Check game over
@@ -477,6 +657,109 @@ export const useGameStore = create<GameStore>((set, get) => ({
         [state.playerCountry]: { ...player, relations: updatedRelations },
       },
     });
+  },
+
+  applyDiplomaticAction: (targetId: CountryId, action: DiplomaticAction) => {
+    const state = get();
+    const cost = DIPLOMATIC_ACTION_COSTS[action];
+    if ((state.diplomaticCapital ?? 0) < cost) return;
+
+    const newCapital = state.diplomaticCapital - cost;
+    let updatedRelations = [...(state.diplomaticRelations ?? [])];
+    let newActiveDeals = [...(state.activeDeals ?? [])];
+    let newActiveSanctions = [...(state.activeSanctions ?? [])];
+    let newActiveEmbargoes = [...(state.activeEmbargoes ?? [])];
+    let newSpyIntel = [...(state.spyIntel ?? [])];
+
+    const relIdx = updatedRelations.findIndex(r => r.countryId === targetId);
+    const rel: DiplomaticRelation = relIdx >= 0 ? { ...updatedRelations[relIdx] } : {
+      countryId: targetId,
+      status: 'neutral',
+      tradeBonus: 0,
+      sanctionLevel: 0,
+    };
+
+    let countries = { ...state.countries };
+
+    switch (action) {
+      case 'sanction': {
+        rel.sanctionLevel = Math.min(3, rel.sanctionLevel + 1);
+        rel.status = 'hostile';
+        newActiveSanctions.push({ countryId: targetId, turnsLeft: 3, gdpPenalty: -0.5, confidencePenalty: -3 });
+        break;
+      }
+      case 'trade_deal': {
+        rel.tradeBonus += 0.3;
+        rel.status = rel.status === 'neutral' ? 'friendly' : rel.status;
+        newActiveDeals.push({ countryId: targetId, turnsLeft: 4, bonus: 0.3 });
+        break;
+      }
+      case 'embargo': {
+        rel.status = 'hostile';
+        newActiveEmbargoes.push({ countryId: targetId, turnsLeft: 3 });
+        break;
+      }
+      case 'peace_offer': {
+        rel.status = peaceOfferNextStatus(rel.status);
+        break;
+      }
+      case 'spy_mission': {
+        newSpyIntel = newSpyIntel.filter(s => s.countryId !== targetId);
+        newSpyIntel.push({ countryId: targetId, turnsLeft: 2 });
+        break;
+      }
+    }
+
+    if (relIdx >= 0) {
+      updatedRelations[relIdx] = rel;
+    } else {
+      updatedRelations.push(rel);
+    }
+
+    set({
+      diplomaticCapital: newCapital,
+      diplomaticRelations: updatedRelations,
+      activeDeals: newActiveDeals,
+      activeSanctions: newActiveSanctions,
+      activeEmbargoes: newActiveEmbargoes,
+      spyIntel: newSpyIntel,
+      countries,
+    });
+  },
+
+  startProject: (projectId: string) => {
+    const state = get();
+    if (state.activeProject) return; // already a project active
+    if (state.completedProjects.includes(projectId)) return;
+    const proj = PROJECTS.find(p => p.id === projectId);
+    if (!proj) return;
+    if (proj.prerequisite && !proj.prerequisite(state.countries[state.playerCountry])) return;
+    set({ activeProject: { projectId, turnsLeft: proj.cost } });
+  },
+
+  resolveChainEventChoice: (choiceId: string) => {
+    const state = get();
+    if (!state.activeChainEvent?.choices) return;
+    const choice = state.activeChainEvent.choices.find(c => c.id === choiceId);
+    if (!choice) return;
+    const player = state.countries[state.playerCountry];
+    const updated = applyEffects(player, choice.effects);
+    set({
+      countries: { ...state.countries, [state.playerCountry]: updated },
+      pendingChainEventChoice: false,
+      history: [...state.history, {
+        turn: state.turn,
+        quarter: state.quarter,
+        year: state.year,
+        type: 'decision',
+        label: `Réponse chaîne "${state.activeChainEvent.title}": ${choice.label}`,
+        effects: choice.effects,
+      }],
+    });
+  },
+
+  dismissChainEvent: () => {
+    set({ activeChainEvent: null, pendingChainEventChoice: false });
   },
 
   resetGame: () => {
