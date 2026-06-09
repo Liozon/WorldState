@@ -175,6 +175,7 @@ export const DECISIONS: Decision[] = [
     immediateEffects: { interestRate: -3, gdpGrowth: 1.4, unemployment: -1.2 },
     delayedEffects: { inflation: 2.8, confidence: -12 },
     prerequisite: (s) => s.gdpGrowth < 0,
+    prerequisiteLabel: 'Disponible uniquement en récession (croissance < 0%)',
   },
 
   // ── DIPLOMACY ─────────────────────────────────────────────────────────
@@ -188,6 +189,7 @@ export const DECISIONS: Decision[] = [
     immediateEffects: { debtRatio: -15, confidence: -15, unemployment: 1.8 },
     delayedEffects: { gdpGrowth: -1.2 },
     prerequisite: (s) => s.debtRatio > 100,
+    prerequisiteLabel: 'Disponible si dette/PIB > 100%',
   },
   {
     id: 'china_deal',
@@ -249,6 +251,7 @@ export const DECISIONS: Decision[] = [
     immediateEffects: { debtRatio: -25, confidence: -20, reserves: -10 },
     delayedEffects: {},
     prerequisite: (s) => s.debtRatio > 150,
+    prerequisiteLabel: 'Disponible si dette/PIB > 150%',
   },
   {
     id: 'sovereign_fund',
@@ -260,6 +263,7 @@ export const DECISIONS: Decision[] = [
     immediateEffects: { reserves: 30, confidence: 8, gdpGrowth: -0.3 },
     delayedEffects: {},
     prerequisite: (s) => s.reserves > 50,
+    prerequisiteLabel: 'Disponible si réserves > 50 Md$',
   },
   {
     id: 'foreign_investment',

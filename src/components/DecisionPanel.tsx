@@ -3,6 +3,7 @@ import { Decision, DecisionCategory } from '../engine/types';
 import { DECISIONS, DECISIONS_BY_CATEGORY } from '../engine/decisions';
 import { useGameState } from '../hooks/useGameState';
 import { useAI } from '../hooks/useAI';
+import { useGameStore } from '../store/gameStore';
 
 const CATEGORY_LABELS: Record<DecisionCategory, string> = {
   monetary: '💸 Monétaire',
@@ -29,6 +30,7 @@ const RISK_LABELS: Record<Decision['risk'], string> = {
 export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
   const { playerCountry, applyDecision, advanceQuarter } = useGameState();
   const { reactToDecision, loading } = useAI();
+  const usedDecisions = useGameStore(s => s.usedDecisions);
   const [selectedCategory, setSelectedCategory] = useState<DecisionCategory | null>(null);
   const [selectedDecision, setSelectedDecision] = useState<Decision | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -39,6 +41,7 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
   const categories = Object.keys(DECISIONS_BY_CATEGORY) as DecisionCategory[];
 
   const handleSelectDecision = (d: Decision) => {
+    if (usedDecisions.includes(d.id)) return;
     if (d.prerequisite && !d.prerequisite(playerCountry)) return;
     if (d.blockedFor?.includes(playerCountry.id)) return;
     setSelectedDecision(d);
@@ -100,7 +103,8 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
           </button>
           <div className="space-y-2">
             {(DECISIONS_BY_CATEGORY[selectedCategory] ?? []).map((d) => {
-              const locked = (d.prerequisite && !d.prerequisite(playerCountry)) ||
+              const alreadyUsed = usedDecisions.includes(d.id);
+              const locked = alreadyUsed || (d.prerequisite && !d.prerequisite(playerCountry)) ||
                 d.blockedFor?.includes(playerCountry.id);
               return (
                 <button
@@ -119,11 +123,13 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
                     </span>
                   </div>
                   <p className="text-gray-400 text-xs">{d.description}</p>
-                  {locked && d.prerequisite && !d.prerequisite(playerCountry) && (
-                    <p className="text-red-400 text-xs mt-1">🔒 Conditions non remplies</p>
+                  {alreadyUsed && (
+                    <p className="text-gray-500 text-xs mt-1">✓ Déjà utilisé ce trimestre</p>
                   )}
-                  {locked && d.blockedFor?.includes(playerCountry.id) && (
-                    <p className="text-red-400 text-xs mt-1">🔒 Non disponible pour ce pays</p>
+                  {locked && !alreadyUsed && (
+                    <p className="text-red-400 text-xs mt-1">
+                      🔒 {d.prerequisiteLabel ?? (d.blockedFor?.includes(playerCountry.id) ? 'Non disponible pour ce pays' : 'Conditions non remplies')}
+                    </p>
                   )}
                 </button>
               );

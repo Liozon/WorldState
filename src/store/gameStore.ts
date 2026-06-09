@@ -42,6 +42,8 @@ const initialState: GameState = {
   completedObjectives: [],
   victoryAchieved: false,
   score: 0,
+  usedDecisions: [],
+  pendingEventChoice: false,
 };
 
 interface GameStore extends GameState {
@@ -52,6 +54,7 @@ interface GameStore extends GameState {
   setAIReaction: (reaction: AIReaction) => void;
   resetGame: () => void;
   dismissEvent: () => void;
+  resolveEventChoice: (choiceId: string) => void;
 }
 
 function checkGameOver(state: GameState): GameOverReason | null {
@@ -148,6 +151,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       },
       pendingEffects: [...state.pendingEffects, ...newPending],
       history: [...state.history, historyEntry],
+      usedDecisions: [...state.usedDecisions, decision.id],
     });
   },
 
@@ -287,6 +291,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       completedObjectives: newCompleted,
       victoryAchieved: allDone,
       score: newScore,
+      usedDecisions: [],
+      pendingEventChoice: !!(maybeEvent?.choices && maybeEvent.choices.length > 0),
     };
 
     // 6. Check game over
@@ -327,6 +333,27 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   dismissEvent: () => {
     set({ activeEvent: null });
+  },
+
+  resolveEventChoice: (choiceId: string) => {
+    const state = get();
+    if (!state.activeEvent?.choices) return;
+    const choice = state.activeEvent.choices.find(c => c.id === choiceId);
+    if (!choice) return;
+    const player = state.countries[state.playerCountry];
+    const updated = applyEffects(player, choice.effects);
+    set({
+      countries: { ...state.countries, [state.playerCountry]: updated },
+      pendingEventChoice: false,
+      history: [...state.history, {
+        turn: state.turn,
+        quarter: state.quarter,
+        year: state.year,
+        type: 'decision',
+        label: `Réponse à "${state.activeEvent.title}": ${choice.label}`,
+        effects: choice.effects,
+      }],
+    });
   },
 
   resetGame: () => {

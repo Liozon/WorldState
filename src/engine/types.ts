@@ -65,6 +65,8 @@ export interface GameState {
   completedObjectives: string[];
   victoryAchieved: boolean;
   score: number;
+  usedDecisions: string[];
+  pendingEventChoice: boolean;
 }
 
 export interface PendingEffect {
@@ -102,6 +104,7 @@ export interface Decision {
   delayedEffects: Partial<Record<keyof CountryState, number>>;
   conditionalEffects?: ConditionalEffect[];
   prerequisite?: (state: CountryState) => boolean;
+  prerequisiteLabel?: string;
   blockedFor?: CountryId[];
 }
 
@@ -113,6 +116,16 @@ export interface ConditionalEffect {
 
 export type DecisionCategory = 'monetary' | 'fiscal' | 'rates' | 'diplomacy' | 'structural';
 
+export interface EventChoice {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+  effects: Partial<Record<keyof CountryState, number>>;
+  condition?: (state: CountryState) => boolean;
+  conditionLabel?: string;
+}
+
 export interface WorldEvent {
   id: string;
   title: string;
@@ -122,6 +135,7 @@ export interface WorldEvent {
   cooldownTurns: number;
   effects: Partial<Record<CountryId, Partial<Record<keyof CountryState, number>>>>;
   triggeredBy?: (world: Record<CountryId, CountryState>) => boolean;
+  choices?: EventChoice[];
 }
 
 export interface AIReaction {

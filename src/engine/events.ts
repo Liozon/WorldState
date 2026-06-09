@@ -1,4 +1,4 @@
-import { WorldEvent } from './types';
+import { WorldEvent, EventChoice } from './types';
 
 export const WORLD_EVENTS: WorldEvent[] = [
   {
@@ -18,6 +18,29 @@ export const WORLD_EVENTS: WorldEvent[] = [
       argentina: { gdpGrowth: -4.0, confidence: -20, inflation: 15 },
       ghana: { gdpGrowth: -3.0, confidence: -18, inflation: 8 },
     },
+    choices: [
+      {
+        id: 'crisis_bailout',
+        label: 'Renflouer les banques',
+        description: 'Injection massive de liquidités pour éviter la contagion',
+        icon: '🏦',
+        effects: { debtRatio: 8, confidence: 10, gdpGrowth: 0.8 },
+      },
+      {
+        id: 'crisis_austerity',
+        label: 'Austérité d\'urgence',
+        description: 'Couper les dépenses pour rassurer les marchés',
+        icon: '✂️',
+        effects: { debtRatio: -3, popularity: -12, confidence: 5, gdpGrowth: -0.5 },
+      },
+      {
+        id: 'crisis_stimulus',
+        label: 'Plan de relance keynésien',
+        description: 'Dépenser massivement pour soutenir la demande',
+        icon: '🚀',
+        effects: { debtRatio: 10, gdpGrowth: 1.5, unemployment: -0.8, confidence: -5 },
+      },
+    ],
   },
   {
     id: 'oil_shock',
