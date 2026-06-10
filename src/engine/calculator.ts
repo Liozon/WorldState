@@ -38,7 +38,10 @@ export function computeConfidenceDelta(state: CountryState, externalShock: numbe
   const debtPenalty = state.debtRatio > 100 ? -(state.debtRatio - 100) * 0.1 * r : 0;
   const ratingBonus = getRatingScore(state.creditRating) > 12 ? 1.5 : 0;
   const noise = (Math.random() - 0.5) * 2;
-  return inflationPenalty + unemploymentPenalty + debtPenalty + ratingBonus + externalShock + noise;
+  const total = inflationPenalty + unemploymentPenalty + debtPenalty + ratingBonus + externalShock + noise;
+  // Resilience floor: confidence cannot collapse by more than 6 points per quarter
+  // from structural pressures — sustained mismanagement is needed, not one bad quarter.
+  return Math.max(total, -6);
 }
 
 export function computeDebtDelta(state: CountryState, primaryBalance: number): number {
@@ -58,7 +61,7 @@ export function computeCreditRating(state: CountryState): CreditRating {
   const score =
     (100 - state.debtRatio) * 0.3 +
     state.confidence * 0.25 +
-    (10 - Math.max(0, state.inflation - 2)) * 0.2 +
+    (10 - Math.min(25, Math.max(0, state.inflation - 2))) * 0.2 +
     (state.reserves / (state.gdp * 0.1)) * 0.15 +
     (10 - state.unemployment) * 0.1;
 
@@ -78,6 +81,8 @@ export function computeCreditRating(state: CountryState): CreditRating {
   if (score > 15) return 'B+';
   if (score > 10) return 'B';
   if (score > 5) return 'CCC';
+  if (score > 2) return 'CC';
+  if (score > 0) return 'C';
   return 'D';
 }
 

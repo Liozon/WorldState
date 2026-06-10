@@ -127,6 +127,21 @@ export interface GameState {
   // Difficulty & onboarding
   difficulty: Difficulty;
   expertMode: boolean;
+  // Lethal threshold tracking (sustained failure required)
+  consecutiveCrisisTurns: number;
+  // Elections
+  nextElectionTurn: number;
+  cohabitation: { turnsLeft: number; blockedCategories: DecisionCategory[] } | null;
+  pendingElection: import('./elections').ElectionResult | null;
+  electionScoreBonus: number;
+  // Reactive AI
+  pendingAIProposal: AIProposal | null;
+  pendingRetaliations: CountryId[];
+}
+
+export interface AIProposal {
+  countryId: CountryId;
+  type: 'trade_deal' | 'joint_project';
 }
 
 export interface PendingEffect {
@@ -151,7 +166,8 @@ export type GameOverReason =
   | 'debt_spiral'
   | 'hyperinflation'
   | 'default'
-  | 'revolution';
+  | 'revolution'
+  | 'election_lost';
 
 export interface Decision {
   id: string;
@@ -229,7 +245,7 @@ export type CrisisSeverity = 'warning' | 'critical';
 
 export interface CrisisAlert {
   id: string;
-  type: 'debt_spiral' | 'hyperinflation' | 'social_collapse' | 'credit_default';
+  type: 'debt_spiral' | 'hyperinflation' | 'social_collapse' | 'credit_default' | 'grace';
   severity: CrisisSeverity;
   title: string;
   description: string;
