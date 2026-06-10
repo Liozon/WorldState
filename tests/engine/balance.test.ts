@@ -69,23 +69,23 @@ describe('Balance test: no country should game-over by turn 5 on normal difficul
     });
   }
 
-  it('Auron (argentina) has safe starting stats', () => {
-    const auron = INITIAL_COUNTRIES['argentina'];
+  it('Auron (auron) has safe starting stats', () => {
+    const auron = INITIAL_COUNTRIES['auron'];
     expect(auron.inflation).toBeLessThan(50);
     expect(auron.confidence).toBeGreaterThan(20);
     expect(auron.popularity).toBeGreaterThan(20);
     expect(auron.debtRatio).toBeLessThan(160);
   });
 
-  it('Ostaris (turkey) has safe starting stats', () => {
-    const ostaris = INITIAL_COUNTRIES['turkey'];
+  it('Ostaris (ostaris) has safe starting stats', () => {
+    const ostaris = INITIAL_COUNTRIES['ostaris'];
     expect(ostaris.inflation).toBeLessThan(50);
     expect(ostaris.confidence).toBeGreaterThan(25);
     expect(ostaris.popularity).toBeGreaterThan(25);
   });
 
-  it("Keth'ara (ghana) has confidence above game-over threshold at start", () => {
-    const ghana = INITIAL_COUNTRIES['ghana'];
+  it("Ket'ara (ketara) has confidence above game-over threshold at start", () => {
+    const ghana = INITIAL_COUNTRIES['ketara'];
     expect(ghana.confidence).toBeGreaterThan(15);
     expect(ghana.popularity).toBeGreaterThan(15);
   });

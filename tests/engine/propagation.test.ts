@@ -3,78 +3,78 @@ import { propagateEventEffects, getPropagationMultiplier } from '../../src/engin
 import { INITIAL_COUNTRIES } from '../../src/engine/countries';
 import { WorldEvent } from '../../src/engine/types';
 
-const USA_SHOCK_EVENT: WorldEvent = {
-  id: 'test_usa_shock',
-  title: 'USA Shock',
+const SOLARIS_SHOCK_EVENT: WorldEvent = {
+  id: 'test_solaris_shock',
+  title: 'Solaris Shock',
   description: 'Test event',
   lesson: 'Test',
   probability: 1,
   cooldownTurns: 0,
   effects: {
-    usa: { gdpGrowth: -10, confidence: -30 },
+    solaris: { gdpGrowth: -10, confidence: -30 },
   },
 };
 
 describe('propagation matrix', () => {
-  it('USA shock should propagate to Ghana more than Ghana affects USA', () => {
-    const usaToGhana = getPropagationMultiplier('usa', 'ghana');
-    const ghanaToUsa = getPropagationMultiplier('ghana', 'usa');
+  it('Solaris shock should propagate to Ketara more than Ketara affects Solaris', () => {
+    const solarisToKetara = getPropagationMultiplier('solaris', 'ketara');
+    const ketaraToSolaris = getPropagationMultiplier('ketara', 'solaris');
 
-    expect(usaToGhana).toBeGreaterThan(ghanaToUsa);
-    expect(usaToGhana / ghanaToUsa).toBeGreaterThan(30); // Asymmetry > 30x
+    expect(solarisToKetara).toBeGreaterThan(ketaraToSolaris);
+    expect(solarisToKetara / ketaraToSolaris).toBeGreaterThan(30); // Asymmetry > 30x
   });
 
-  it('USA should have high influence on other major economies', () => {
-    const usaToGermany = getPropagationMultiplier('usa', 'germany');
-    const usaToChina = getPropagationMultiplier('usa', 'china');
+  it('Solaris should have high influence on other major economies', () => {
+    const solarisToXynara = getPropagationMultiplier('solaris', 'xynara');
+    const solarisToNexara = getPropagationMultiplier('solaris', 'nexara');
 
-    expect(usaToGermany).toBeGreaterThan(0.5);
-    expect(usaToChina).toBeGreaterThan(0.4);
+    expect(solarisToXynara).toBeGreaterThan(0.5);
+    expect(solarisToNexara).toBeGreaterThan(0.4);
   });
 
-  it('should propagate USA shock effects to other countries', () => {
+  it('should propagate Solaris shock effects to other countries', () => {
     const countries = JSON.parse(JSON.stringify(INITIAL_COUNTRIES));
-    const updated = propagateEventEffects(countries, USA_SHOCK_EVENT);
+    const updated = propagateEventEffects(countries, SOLARIS_SHOCK_EVENT);
 
-    // USA should be directly affected
-    expect(updated['usa'].gdpGrowth).toBeLessThan(INITIAL_COUNTRIES['usa'].gdpGrowth);
+    // Solaris should be directly affected
+    expect(updated['solaris'].gdpGrowth).toBeLessThan(INITIAL_COUNTRIES['solaris'].gdpGrowth);
 
-    // Germany and China should also be affected (high multipliers)
-    expect(updated['germany'].confidence).toBeLessThan(INITIAL_COUNTRIES['germany'].confidence);
-    expect(updated['china'].confidence).toBeLessThan(INITIAL_COUNTRIES['china'].confidence);
+    // Xynara and Nexara should also be affected (high multipliers)
+    expect(updated['xynara'].confidence).toBeLessThan(INITIAL_COUNTRIES['xynara'].confidence);
+    expect(updated['nexara'].confidence).toBeLessThan(INITIAL_COUNTRIES['nexara'].confidence);
   });
 
-  it('Ghana shock should have minimal effect on USA', () => {
-    const GHANA_SHOCK: WorldEvent = {
-      id: 'test_ghana_shock',
-      title: 'Ghana Shock',
+  it('Ketara shock should have minimal effect on Solaris', () => {
+    const KETARA_SHOCK: WorldEvent = {
+      id: 'test_ketara_shock',
+      title: 'Ketara Shock',
       description: 'Test',
       lesson: 'Test',
       probability: 1,
       cooldownTurns: 0,
       effects: {
-        ghana: { gdpGrowth: -10, confidence: -30 },
+        ketara: { gdpGrowth: -10, confidence: -30 },
       },
     };
 
     const countries = JSON.parse(JSON.stringify(INITIAL_COUNTRIES));
-    const updated = propagateEventEffects(countries, GHANA_SHOCK);
+    const updated = propagateEventEffects(countries, KETARA_SHOCK);
 
-    // Ghana directly affected
-    expect(updated['ghana'].gdpGrowth).toBeLessThan(INITIAL_COUNTRIES['ghana'].gdpGrowth);
+    // Ketara directly affected
+    expect(updated['ketara'].gdpGrowth).toBeLessThan(INITIAL_COUNTRIES['ketara'].gdpGrowth);
 
-    // USA should be barely affected (tiny multiplier)
-    const usaConfidenceDiff = INITIAL_COUNTRIES['usa'].confidence - updated['usa'].confidence;
-    const ghanaConfidenceDiff = INITIAL_COUNTRIES['ghana'].confidence - updated['ghana'].confidence;
+    // Solaris should be barely affected (tiny multiplier)
+    const solarisConfidenceDiff = INITIAL_COUNTRIES['solaris'].confidence - updated['solaris'].confidence;
+    const ketaraConfidenceDiff = INITIAL_COUNTRIES['ketara'].confidence - updated['ketara'].confidence;
 
-    // Ghana's effect on USA should be much smaller
-    expect(ghanaConfidenceDiff).toBeGreaterThan(usaConfidenceDiff * 5);
+    // Ketara's effect on Solaris should be much smaller
+    expect(ketaraConfidenceDiff).toBeGreaterThan(solarisConfidenceDiff * 5);
   });
 
   it('propagation multipliers should be asymmetric: large countries affect small ones more', () => {
-    // China to Ghana should be larger than Ghana to China
-    const chinaToGhana = getPropagationMultiplier('china', 'ghana');
-    const ghanaToChina = getPropagationMultiplier('ghana', 'china');
-    expect(chinaToGhana).toBeGreaterThan(ghanaToChina);
+    // Nexara to Ketara should be larger than Ketara to Nexara
+    const nexaraToKetara = getPropagationMultiplier('nexara', 'ketara');
+    const ketaraToNexara = getPropagationMultiplier('ketara', 'nexara');
+    expect(nexaraToKetara).toBeGreaterThan(ketaraToNexara);
   });
 });

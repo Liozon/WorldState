@@ -192,22 +192,22 @@ export const DECISIONS: Decision[] = [
     prerequisiteLabel: 'Disponible si dette/PIB > 100%',
   },
   {
-    id: 'china_deal',
+    id: 'nexara_deal',
     category: 'diplomacy',
-    label: 'Accord économique avec la Chine',
-    description: 'Partenariat stratégique avec Pékin : investissements et prêts en échange d\'accès au marché.',
+    label: 'Accord économique avec Nexara',
+    description: 'Partenariat stratégique avec Nexara : investissements et prêts en échange d\'accès au marché.',
     risk: 'modere',
     delayTurns: 0,
     immediateEffects: { reserves: 20, gdpGrowth: 0.9 },
     delayedEffects: {},
     conditionalEffects: [
       {
-        condition: (s) => s.relations['usa' as const] > 0,
+        condition: (s) => s.relations['solaris' as const] > 0,
         effects: { confidence: -5 },
         label: '⚠️ Peut froisser les alliés occidentaux (-5 confiance)',
       },
     ],
-    blockedFor: ['usa'],
+    blockedFor: ['solaris'],
   },
   {
     id: 'trade_open',

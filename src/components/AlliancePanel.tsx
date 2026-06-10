@@ -4,12 +4,12 @@ import { CountryId } from '../engine/types';
 import { canJoinAlliance } from '../engine/alliances';
 
 const COUNTRY_NAMES: Record<CountryId, string> = {
-  usa: 'Solara Prime', china: 'Xyndor', brazil: 'Veluris', ghana: "Keth'ara",
-  germany: 'Nordex', turkey: 'Ostaris', india: 'Sindhari', argentina: 'Auron',
+  solaris: 'Solara Prime', nexara: 'Xyndor', verdania: 'Veluris', ketara: "Keth'ara",
+  xynara: 'Nordex', ostaris: 'Ostaris', lumeria: 'Sindhari', auron: 'Auron',
 };
 const COUNTRY_FLAGS: Record<CountryId, string> = {
-  usa: '🌟', china: '🪐', brazil: '🌿', ghana: '✨',
-  germany: '❄️', turkey: '🔥', india: '💫', argentina: '⚡',
+  solaris: '🌟', nexara: '🪐', verdania: '🌿', ketara: '✨',
+  xynara: '❄️', ostaris: '🔥', lumeria: '💫', auron: '⚡',
 };
 
 export function AlliancePanel() {
@@ -22,7 +22,7 @@ export function AlliancePanel() {
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
   const [newType, setNewType] = useState<'economic' | 'military' | 'both'>('economic');
-  const [targetCountry, setTargetCountry] = useState<CountryId>('germany');
+  const [targetCountry, setTargetCountry] = useState<CountryId>('xynara');
 
   const myAlliance = alliances.find(a => a.id === playerAlliance);
   const otherAlliances = alliances.filter(a => !a.members.includes(playerCountry));

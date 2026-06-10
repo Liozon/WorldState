@@ -5,14 +5,14 @@ export const INITIAL_ALLIANCES: Alliance[] = [
   {
     id: 'northern_pact',
     name: 'Pacte du Nord',
-    members: ['usa', 'germany'],
+    members: ['solaris', 'xynara'],
     type: 'both',
     bonuses: { tradeBonus: 0.2, defenseBonus: 5, confidenceBonus: 2 },
   },
   {
     id: 'eastern_bloc',
     name: 'Bloc Oriental',
-    members: ['china', 'india'],
+    members: ['nexara', 'lumeria'],
     type: 'economic',
     bonuses: { tradeBonus: 0.3, defenseBonus: 3, confidenceBonus: 1 },
   },

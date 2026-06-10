@@ -5,88 +5,88 @@ export const INITIAL_TERRITORIES: Record<string, Territory> = {
   sol_silicon: {
     id: 'sol_silicon', name: 'Silicon Nexus', resource: 'tech',
     bonus: { gdpGrowth: 0.3, confidence: 1 },
-    controlledBy: 'usa', contested: false,
+    controlledBy: 'solaris', contested: false,
   },
   sol_reserve: {
     id: 'sol_reserve', name: 'Fort Knox Orbital', resource: 'finance',
     bonus: { reserves: 2, confidence: 1 },
-    controlledBy: 'usa', contested: false,
+    controlledBy: 'solaris', contested: false,
   },
 
-  // Xyndor territories
+  // Nexara territories
   xyn_factory: {
     id: 'xyn_factory', name: 'Manufactura Prime', resource: 'minerals',
     bonus: { gdpGrowth: 0.4, unemployment: -0.1 },
-    controlledBy: 'china', contested: false,
+    controlledBy: 'nexara', contested: false,
   },
   xyn_energy: {
     id: 'xyn_energy', name: 'Zone Énergétique Xyn', resource: 'energy',
     bonus: { reserves: 3, inflation: -0.1 },
-    controlledBy: 'china', contested: false,
+    controlledBy: 'nexara', contested: false,
   },
 
-  // Veluris territories
+  // Verdania territories
   vel_agro: {
-    id: 'vel_agro', name: 'Plaines de Veluris', resource: 'agriculture',
+    id: 'vel_agro', name: 'Plaines de Verdania', resource: 'agriculture',
     bonus: { gdpGrowth: 0.2, tradeBalance: 0.5 },
-    controlledBy: 'brazil', contested: false,
+    controlledBy: 'verdania', contested: false,
   },
 
-  // Keth'ara territories
+  // Ket'ara territories
   ket_minerals: {
-    id: 'ket_minerals', name: 'Mines de Keth', resource: 'minerals',
+    id: 'ket_minerals', name: 'Mines de Ket', resource: 'minerals',
     bonus: { reserves: 1.5, gdpGrowth: 0.3 },
-    controlledBy: 'ghana', contested: false,
+    controlledBy: 'ketara', contested: false,
   },
 
-  // Nordex territories
+  // Xynara territories
   nor_finance: {
-    id: 'nor_finance', name: 'Hub Financier Nordex', resource: 'finance',
+    id: 'nor_finance', name: 'Hub Financier Xynara', resource: 'finance',
     bonus: { confidence: 2, reserves: 1 },
-    controlledBy: 'germany', contested: false,
+    controlledBy: 'xynara', contested: false,
   },
   nor_tech: {
-    id: 'nor_tech', name: 'Pôle Technologique Nord', resource: 'tech',
+    id: 'nor_tech', name: 'Pôle Technologique Xynara', resource: 'tech',
     bonus: { gdpGrowth: 0.3, unemployment: -0.1 },
-    controlledBy: 'germany', contested: false,
+    controlledBy: 'xynara', contested: false,
   },
 
   // Ostaris territories
   ost_energy: {
     id: 'ost_energy', name: 'Corridor Énergétique', resource: 'energy',
     bonus: { tradeBalance: 1, reserves: 1 },
-    controlledBy: 'turkey', contested: false,
+    controlledBy: 'ostaris', contested: false,
   },
 
-  // Sindhari territories
+  // Lumeria territories
   sin_agro: {
-    id: 'sin_agro', name: 'Delta Agricole Sindhari', resource: 'agriculture',
+    id: 'sin_agro', name: 'Delta Agricole Lumeria', resource: 'agriculture',
     bonus: { unemployment: -0.2, gdpGrowth: 0.2 },
-    controlledBy: 'india', contested: false,
+    controlledBy: 'lumeria', contested: false,
   },
   sin_tech: {
-    id: 'sin_tech', name: 'Hub IT Sindhari', resource: 'tech',
+    id: 'sin_tech', name: 'Hub IT Lumeria', resource: 'tech',
     bonus: { gdpGrowth: 0.4, confidence: 1 },
-    controlledBy: 'india', contested: false,
+    controlledBy: 'lumeria', contested: false,
   },
 
   // Auron territories
   aur_minerals: {
     id: 'aur_minerals', name: "Gisements d'Auron", resource: 'minerals',
     bonus: { reserves: 1, tradeBalance: 0.5 },
-    controlledBy: 'argentina', contested: false,
+    controlledBy: 'auron', contested: false,
   },
 
   // Contested / neutral territories that can be acquired
   neutral_hub: {
     id: 'neutral_hub', name: 'Carrefour Commercial Galactique', resource: 'finance',
     bonus: { tradeBalance: 1.5, confidence: 2 },
-    controlledBy: 'usa', contested: true,
+    controlledBy: 'solaris', contested: true,
   },
   neutral_energy: {
     id: 'neutral_energy', name: 'Champs Énergétiques du Vide', resource: 'energy',
     bonus: { reserves: 2, inflation: -0.2 },
-    controlledBy: 'china', contested: true,
+    controlledBy: 'nexara', contested: true,
   },
 };
 

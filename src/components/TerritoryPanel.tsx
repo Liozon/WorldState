@@ -6,8 +6,8 @@ const RESOURCE_ICONS: Record<string, string> = {
 };
 
 const COUNTRY_FLAGS: Record<string, string> = {
-  usa: '🌟', china: '🪐', brazil: '🌿', ghana: '✨',
-  germany: '❄️', turkey: '🔥', india: '💫', argentina: '⚡',
+  solaris: '🌟', nexara: '🪐', verdania: '🌿', ketara: '✨',
+  xynara: '❄️', ostaris: '🔥', lumeria: '💫', auron: '⚡',
 };
 
 export function TerritoryPanel() {

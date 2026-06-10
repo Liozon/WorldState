@@ -1,19 +1,19 @@
 import { CountryId, CountryState } from './types';
 
 const defaultRelations = (): Record<CountryId, number> => ({
-  usa: 0,
-  china: 0,
-  brazil: 0,
-  ghana: 0,
-  germany: 0,
-  turkey: 0,
-  india: 0,
-  argentina: 0,
+  solaris: 0,
+  nexara: 0,
+  verdania: 0,
+  ketara: 0,
+  xynara: 0,
+  ostaris: 0,
+  lumeria: 0,
+  auron: 0,
 });
 
 export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
-  usa: {
-    id: 'usa',
+  solaris: {
+    id: 'solaris',
     name: 'Solara Prime',
     flag: '🌟',
     tier: 'hyperpuissance',
@@ -31,14 +31,14 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 57,
     creditRating: 'AA+',
     popularity: 55,
-    relations: { ...defaultRelations(), china: -20, russia: 0, germany: 30, india: 15 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), nexara: -20, xynara: 30, lumeria: 15 } as Record<CountryId, number>,
     militaryStrength: 85,
     militaryBudget: 3.5,
     territories: ['sol_silicon', 'sol_reserve'],
   },
-  china: {
-    id: 'china',
-    name: 'Xyndor',
+  nexara: {
+    id: 'nexara',
+    name: 'Nexara',
     flag: '🪐',
     tier: 'hyperpuissance',
     currency: 'XYN',
@@ -55,14 +55,14 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 56,
     creditRating: 'A+',
     popularity: 52,
-    relations: { ...defaultRelations(), usa: -20, germany: 10, brazil: 20 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), solaris: -20, xynara: 10, verdania: 20 } as Record<CountryId, number>,
     militaryStrength: 75,
     militaryBudget: 2.0,
     territories: ['xyn_factory', 'xyn_energy'],
   },
-  brazil: {
-    id: 'brazil',
-    name: 'Veluris',
+  verdania: {
+    id: 'verdania',
+    name: 'Verdania',
     flag: '🌿',
     tier: 'puissance',
     currency: 'VEL',
@@ -79,14 +79,14 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 48,
     creditRating: 'BB',
     popularity: 45,
-    relations: { ...defaultRelations(), china: 20, usa: 10, argentina: 15 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), nexara: 20, solaris: 10, auron: 15 } as Record<CountryId, number>,
     militaryStrength: 40,
     militaryBudget: 1.5,
     territories: ['vel_agro'],
   },
-  ghana: {
-    id: 'ghana',
-    name: "Keth'ara",
+  ketara: {
+    id: 'ketara',
+    name: "Ket'ara",
     flag: '✨',
     tier: 'petit_etat',
     currency: 'KET',
@@ -103,14 +103,14 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 36,
     creditRating: 'CCC',
     popularity: 30,
-    relations: { ...defaultRelations(), china: 15, usa: 5 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), nexara: 15, solaris: 5 } as Record<CountryId, number>,
     militaryStrength: 15,
     militaryBudget: 0.8,
     territories: ['ket_minerals'],
   },
-  germany: {
-    id: 'germany',
-    name: 'Nordex',
+  xynara: {
+    id: 'xynara',
+    name: 'Xynara',
     flag: '❄️',
     tier: 'puissance',
     currency: 'NDX',
@@ -127,13 +127,13 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 65,
     creditRating: 'AAA',
     popularity: 62,
-    relations: { ...defaultRelations(), usa: 30, china: 10, france: 40 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), solaris: 30, nexara: 10 } as Record<CountryId, number>,
     militaryStrength: 55,
     militaryBudget: 1.8,
     territories: ['nor_finance', 'nor_tech'],
   },
-  turkey: {
-    id: 'turkey',
+  ostaris: {
+    id: 'ostaris',
     name: 'Ostaris',
     flag: '🔥',
     tier: 'emergent',
@@ -151,14 +151,14 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 38,
     creditRating: 'B',
     popularity: 42,
-    relations: { ...defaultRelations(), usa: -10, germany: 15, russia: 10 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), solaris: -10, xynara: 15 } as Record<CountryId, number>,
     militaryStrength: 50,
     militaryBudget: 2.2,
     territories: ['ost_energy'],
   },
-  india: {
-    id: 'india',
-    name: 'Sindhari',
+  lumeria: {
+    id: 'lumeria',
+    name: 'Lumeria',
     flag: '💫',
     tier: 'emergent',
     currency: 'SIN',
@@ -175,13 +175,13 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 61,
     creditRating: 'BBB-',
     popularity: 58,
-    relations: { ...defaultRelations(), usa: 15, china: -15, brazil: 10 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), solaris: 15, nexara: -15, verdania: 10 } as Record<CountryId, number>,
     militaryStrength: 65,
     militaryBudget: 2.5,
     territories: ['sin_agro', 'sin_tech'],
   },
-  argentina: {
-    id: 'argentina',
+  auron: {
+    id: 'auron',
     name: 'Auron',
     flag: '⚡',
     tier: 'emergent',
@@ -199,11 +199,11 @@ export const INITIAL_COUNTRIES: Record<CountryId, CountryState> = {
     confidence: 36,
     creditRating: 'CC',
     popularity: 30,
-    relations: { ...defaultRelations(), brazil: 15, usa: -5, china: 20 } as Record<CountryId, number>,
+    relations: { ...defaultRelations(), verdania: 15, solaris: -5, nexara: 20 } as Record<CountryId, number>,
     militaryStrength: 20,
     militaryBudget: 0.9,
     territories: ['aur_minerals'],
   },
 };
 
-export const COUNTRY_IDS: CountryId[] = ['usa', 'china', 'brazil', 'ghana', 'germany', 'turkey', 'india', 'argentina'];
+export const COUNTRY_IDS: CountryId[] = ['solaris', 'nexara', 'verdania', 'ketara', 'xynara', 'ostaris', 'lumeria', 'auron'];

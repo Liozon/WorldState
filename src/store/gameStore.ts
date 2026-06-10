@@ -41,7 +41,7 @@ import { resolveElection } from '../engine/elections';
 
 const initialState: GameState = {
   phase: 'select',
-  playerCountry: 'usa',
+  playerCountry: 'solaris',
   countries: { ...INITIAL_COUNTRIES },
   quarter: 1,
   year: 2024,
@@ -311,10 +311,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
       };
     }
 
-    // Special case: china_deal reduces USA relations
-    if (decision.id === 'china_deal') {
+    // Special case: nexara_deal reduces Solaris relations
+    if (decision.id === 'nexara_deal') {
       const relations = { ...updatedPlayer.relations };
-      relations['usa'] = (relations['usa'] ?? 0) - 15;
+      relations['solaris'] = (relations['solaris'] ?? 0) - 15;
       updatedPlayer = { ...updatedPlayer, relations };
     }
 
@@ -453,8 +453,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     );
     countries = traitResult.countries as Record<CountryId, CountryState>;
     if (traitResult.instabiliteChroniqueFires) {
-      const turkey = countries['turkey'];
-      countries['turkey'] = applyEffects(turkey, { confidence: -3, gdpGrowth: -0.3 });
+      const ostaris = countries['ostaris'];
+      countries['ostaris'] = applyEffects(ostaris, { confidence: -3, gdpGrowth: -0.3 });
     }
 
     // 5. Pick random event

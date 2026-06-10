@@ -5,14 +5,14 @@ import { COUNTRY_IDS } from '../engine/countries';
 
 // Approximate SVG coordinates for each country center (x, y out of 1000x500)
 const COUNTRY_POSITIONS: Record<CountryId, { x: number; y: number }> = {
-  usa: { x: 175, y: 180 },
-  brazil: { x: 280, y: 340 },
-  germany: { x: 490, y: 150 },
-  ghana: { x: 460, y: 270 },
-  turkey: { x: 545, y: 185 },
-  india: { x: 650, y: 240 },
-  china: { x: 730, y: 185 },
-  argentina: { x: 270, y: 420 },
+  solaris: { x: 175, y: 180 },
+  verdania: { x: 280, y: 340 },
+  xynara: { x: 490, y: 150 },
+  ketara: { x: 460, y: 270 },
+  ostaris: { x: 545, y: 185 },
+  lumeria: { x: 650, y: 240 },
+  nexara: { x: 730, y: 185 },
+  auron: { x: 270, y: 420 },
 };
 
 function getCircleColor(country: CountryState): string {

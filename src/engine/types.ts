@@ -53,7 +53,7 @@ export interface TurnSummary {
   projectCompleted?: string;
 }
 
-export type CountryId = 'usa' | 'china' | 'brazil' | 'ghana' | 'germany' | 'turkey' | 'india' | 'argentina';
+export type CountryId = 'solaris' | 'nexara' | 'verdania' | 'ketara' | 'xynara' | 'ostaris' | 'lumeria' | 'auron';
 
 export type CreditRating =
   | 'AAA' | 'AA+' | 'AA' | 'AA-' | 'A+' | 'A' | 'A-'

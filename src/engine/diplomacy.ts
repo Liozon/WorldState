@@ -67,7 +67,7 @@ export const DIPLOMATIC_STATUS_COLORS: Record<DiplomaticStatus, string> = {
 };
 
 export function getInitialRelations(playerCountry: CountryId): DiplomaticRelation[] {
-  const allCountries: CountryId[] = ['usa', 'china', 'brazil', 'ghana', 'germany', 'turkey', 'india', 'argentina'];
+  const allCountries: CountryId[] = ['solaris', 'nexara', 'verdania', 'ketara', 'xynara', 'ostaris', 'lumeria', 'auron'];
   return allCountries
     .filter(id => id !== playerCountry)
     .map(id => ({

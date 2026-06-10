@@ -1,25 +1,25 @@
 import { CountryId, CountryState, WorldNewsItem } from './types';
 
 const COUNTRY_NAMES: Record<CountryId, string> = {
-  usa: 'Solara Prime',
-  china: 'Xyndor',
-  brazil: 'Veluris',
-  ghana: "Keth'ara",
-  germany: 'Nordex',
-  turkey: 'Ostaris',
-  india: 'Sindhari',
-  argentina: 'Auron',
+  solaris: 'Solara Prime',
+  nexara: 'Nexara',
+  verdania: 'Verdania',
+  ketara: "Ket'ara",
+  xynara: 'Xynara',
+  ostaris: 'Ostaris',
+  lumeria: 'Lumeria',
+  auron: 'Auron',
 };
 
 const COUNTRY_FLAGS: Record<CountryId, string> = {
-  usa: '🌟',
-  china: '🪐',
-  brazil: '🌿',
-  ghana: '✨',
-  germany: '❄️',
-  turkey: '🔥',
-  india: '💫',
-  argentina: '⚡',
+  solaris: '🌟',
+  nexara: '🪐',
+  verdania: '🌿',
+  ketara: '✨',
+  xynara: '❄️',
+  ostaris: '🔥',
+  lumeria: '💫',
+  auron: '⚡',
 };
 
 export function generateWorldNews(

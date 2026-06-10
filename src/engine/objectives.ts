@@ -18,10 +18,10 @@ export interface CountryObjectives {
 }
 
 export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
-  usa: {
+  solaris: {
     lore: "Solara Prime règne sur la galaxie mais sa dette colossale menace sa domination.",
     main: {
-      id: 'usa_main',
+      id: 'solaris_main',
       label: 'Réduire la dette',
       description: 'Ramener la dette sous 100% du PIB',
       icon: '🏦',
@@ -29,7 +29,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.debtRatio < 100,
     },
     secondary: {
-      id: 'usa_secondary',
+      id: 'solaris_secondary',
       label: 'Maîtriser l\'inflation',
       description: 'Maintenir l\'inflation sous 2.5% pendant 4 tours consécutifs',
       icon: '📉',
@@ -40,7 +40,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       },
     },
     bonus: {
-      id: 'usa_bonus',
+      id: 'solaris_bonus',
       label: 'Hégémonie',
       description: 'Atteindre une confiance de 80+ tout en conservant la note AAA',
       icon: '👑',
@@ -49,10 +49,10 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
     },
   },
 
-  china: {
-    lore: "Xyndor ambitionne de détrôner Solara Prime, mais sa croissance ralentit.",
+  nexara: {
+    lore: "Nexara ambitionne de détrôner Solara Prime, mais sa croissance ralentit.",
     main: {
-      id: 'china_main',
+      id: 'nexara_main',
       label: 'Croissance soutenue',
       description: 'Maintenir une croissance au-dessus de 5% pendant 6 tours',
       icon: '🚀',
@@ -63,7 +63,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       },
     },
     secondary: {
-      id: 'china_secondary',
+      id: 'nexara_secondary',
       label: 'Réserves mondiales',
       description: 'Atteindre 4000 Md$ de réserves',
       icon: '💎',
@@ -71,7 +71,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.reserves >= 4000,
     },
     bonus: {
-      id: 'china_bonus',
+      id: 'nexara_bonus',
       label: 'Notation A+',
       description: 'Obtenir une note de crédit AA ou mieux',
       icon: '⭐',
@@ -80,10 +80,10 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
     },
   },
 
-  brazil: {
-    lore: "Veluris est une puissance émergente qui lutte contre ses déséquilibres chroniques.",
+  verdania: {
+    lore: "Verdania est une puissance émergente qui lutte contre ses déséquilibres chroniques.",
     main: {
-      id: 'brazil_main',
+      id: 'verdania_main',
       label: 'Stabilité fiscale',
       description: 'Ramener la dette sous 70% du PIB',
       icon: '📊',
@@ -91,7 +91,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.debtRatio < 70,
     },
     secondary: {
-      id: 'brazil_secondary',
+      id: 'verdania_secondary',
       label: 'Plein emploi',
       description: 'Réduire le chômage sous 5%',
       icon: '👷',
@@ -99,7 +99,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.unemployment < 5,
     },
     bonus: {
-      id: 'brazil_bonus',
+      id: 'verdania_bonus',
       label: 'Confiance retrouvée',
       description: 'Atteindre une confiance de 70 avec une inflation sous 4%',
       icon: '🌿',
@@ -108,10 +108,10 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
     },
   },
 
-  ghana: {
-    lore: "Keth'ara est au bord du gouffre. Chaque trimestre est une lutte pour la survie.",
+  ketara: {
+    lore: "Ket'ara est au bord du gouffre. Chaque trimestre est une lutte pour la survie.",
     main: {
-      id: 'ghana_main',
+      id: 'ketara_main',
       label: 'Sortir de la crise',
       description: 'Ramener l\'inflation sous 10% et la note au-dessus de CCC',
       icon: '🆘',
@@ -119,7 +119,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.inflation < 10 && !['CCC','CC','C','D'].includes(s.creditRating),
     },
     secondary: {
-      id: 'ghana_secondary',
+      id: 'ketara_secondary',
       label: 'Reconstruction',
       description: 'Atteindre 20 Md$ de réserves',
       icon: '🏗️',
@@ -127,7 +127,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.reserves >= 20,
     },
     bonus: {
-      id: 'ghana_bonus',
+      id: 'ketara_bonus',
       label: 'Miracle économique',
       description: 'Atteindre une croissance de 4%+ depuis une situation de crise',
       icon: '✨',
@@ -136,10 +136,10 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
     },
   },
 
-  germany: {
-    lore: "Nordex est le moteur économique galactique, mais sa croissance est en panne.",
+  xynara: {
+    lore: "Xynara est le moteur économique galactique, mais sa croissance est en panne.",
     main: {
-      id: 'germany_main',
+      id: 'xynara_main',
       label: 'Relancer la machine',
       description: 'Atteindre une croissance de 2.5% ou plus pendant 4 tours',
       icon: '⚙️',
@@ -150,7 +150,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       },
     },
     secondary: {
-      id: 'germany_secondary',
+      id: 'xynara_secondary',
       label: 'Maintenir l\'excellence',
       description: 'Conserver la note AAA pendant 8 tours',
       icon: '🥇',
@@ -160,19 +160,19 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       },
     },
     bonus: {
-      id: 'germany_bonus',
+      id: 'xynara_bonus',
       label: 'Leader galactique',
       description: 'Dépasser Solara Prime en confiance',
       icon: '❄️',
       points: 250,
-      condition: (s, g) => s.confidence > g.countries['usa'].confidence,
+      condition: (s, g) => s.confidence > g.countries['solaris'].confidence,
     },
   },
 
-  turkey: {
+  ostaris: {
     lore: "Ostaris souffre d'une hyperinflation dévastatrice. La stabilisation est urgente.",
     main: {
-      id: 'turkey_main',
+      id: 'ostaris_main',
       label: 'Dompter l\'inflation',
       description: 'Ramener l\'inflation sous 20%',
       icon: '🔥',
@@ -180,7 +180,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.inflation < 20,
     },
     secondary: {
-      id: 'turkey_secondary',
+      id: 'ostaris_secondary',
       label: 'Stabilité monétaire',
       description: 'Maintenir l\'inflation sous 30% pendant 5 tours consécutifs',
       icon: '⚖️',
@@ -191,7 +191,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       },
     },
     bonus: {
-      id: 'turkey_bonus',
+      id: 'ostaris_bonus',
       label: 'Réhabilitation',
       description: 'Obtenir une note BB ou mieux',
       icon: '🔥',
@@ -200,10 +200,10 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
     },
   },
 
-  india: {
-    lore: "Sindhari est la démocratie la plus peuplée — croissance forte mais inégalités criantes.",
+  lumeria: {
+    lore: "Lumeria est la démocratie la plus peuplée — croissance forte mais inégalités criantes.",
     main: {
-      id: 'india_main',
+      id: 'lumeria_main',
       label: 'Décollage économique',
       description: 'Atteindre 5000 Md$ de PIB',
       icon: '💫',
@@ -211,7 +211,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.gdp >= 5000,
     },
     secondary: {
-      id: 'india_secondary',
+      id: 'lumeria_secondary',
       label: 'Inclusion sociale',
       description: 'Réduire le chômage sous 5% avec une popularité > 65',
       icon: '🤝',
@@ -219,7 +219,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.unemployment < 5 && s.popularity > 65,
     },
     bonus: {
-      id: 'india_bonus',
+      id: 'lumeria_bonus',
       label: 'Investment Grade solide',
       description: 'Atteindre BBB+ ou mieux',
       icon: '📈',
@@ -228,10 +228,10 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
     },
   },
 
-  argentina: {
+  auron: {
     lore: "Auron est en hyperinflation à 211%. Survivre un seul trimestre est déjà un exploit.",
     main: {
-      id: 'argentina_main',
+      id: 'auron_main',
       label: 'Stopper l\'hémorragie',
       description: 'Ramener l\'inflation sous 50%',
       icon: '⚡',
@@ -239,7 +239,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.inflation < 50,
     },
     secondary: {
-      id: 'argentina_secondary',
+      id: 'auron_secondary',
       label: 'Reconstruire les réserves',
       description: 'Atteindre 50 Md$ de réserves',
       icon: '💰',
@@ -247,7 +247,7 @@ export const COUNTRY_OBJECTIVES: Record<CountryId, CountryObjectives> = {
       condition: (s) => s.reserves >= 50,
     },
     bonus: {
-      id: 'argentina_bonus',
+      id: 'auron_bonus',
       label: 'Renaissance',
       description: 'Atteindre une confiance de 50 depuis moins de 20',
       icon: '🌅',
