@@ -46,6 +46,12 @@ const GAME_OVER_DATA: Record<GameOverReason, { title: string; icon: string; expl
     explanation: 'Votre popularité est restée désespérément basse pendant trop longtemps. Les protestations ont dégénéré en instabilité politique. L\'histoire regorge d\'exemples : la Révolution tunisienne (2011), les Gilets Jaunes (2018-2019), ou les émeutes en Grèce (2010).',
     color: 'border-purple-500',
   },
+  election_lost: {
+    title: 'Défaite électorale',
+    icon: '🗳️',
+    explanation: 'Votre popularité s\'est effondrée et le peuple vous a renversé aux urnes. Incapable de former une coalition stable, le gouvernement a chuté. La démocratie a parlé.',
+    color: 'border-blue-600',
+  },
 };
 
 export function GameOver() {

@@ -37,6 +37,7 @@ import { PROJECTS, Project } from '../engine/projects';
 import { CHAIN_EVENTS, PendingChainEvent, getChainEventById } from '../engine/eventChains';
 import { applyCountryTraits } from '../engine/countryTraits';
 import { CrisisAlert, GamePhase, Difficulty, DIFFICULTY_SCORE_MULTIPLIER } from '../engine/types';
+import { resolveElection } from '../engine/elections';
 
 const initialState: GameState = {
   phase: 'select',
@@ -92,6 +93,16 @@ const initialState: GameState = {
   activeCrises: [],
   difficulty: 'normal' as Difficulty,
   expertMode: false,
+  // Lethal threshold tracking
+  consecutiveCrisisTurns: 0,
+  // Elections
+  nextElectionTurn: 8,
+  cohabitation: null,
+  pendingElection: null,
+  electionScoreBonus: 0,
+  // Reactive AI
+  pendingAIProposal: null,
+  pendingRetaliations: [],
 };
 
 interface GameStore extends GameState {
@@ -112,17 +123,26 @@ interface GameStore extends GameState {
   startProject: (projectId: string) => void;
   resolveChainEventChoice: (choiceId: string) => void;
   dismissChainEvent: () => void;
+  dismissElectionResult: () => void;
+  resolveAIProposal: (accept: boolean) => void;
 }
 
 function checkGameOver(state: GameState): GameOverReason | null {
   const player = state.countries[state.playerCountry];
   if (!player) return null;
 
-  if (player.confidence <= 10) return 'confidence_collapse';
+  // Grace period: no game over on turns 1-4
+  if (state.turn <= 4) return null;
+
+  // Confidence/revolution: require 2 consecutive crisis turns
+  if (state.consecutiveCrisisTurns >= 2) {
+    if (player.confidence <= 10) return 'confidence_collapse';
+    if (state.lowPopularityStreak >= 3) return 'revolution';
+  }
+
   if (player.debtRatio >= 200) return 'debt_spiral';
   if (player.inflation >= 50) return 'hyperinflation';
   if (player.creditRating === 'D') return 'default';
-  if (state.lowPopularityStreak >= 3) return 'revolution';
   return null;
 }
 
@@ -257,6 +277,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
       pendingChainEventChoice: false,
       gamePhase: 1 as GamePhase,
       activeCrises: [],
+      consecutiveCrisisTurns: 0,
+      nextElectionTurn: 8,
+      cohabitation: null,
+      pendingElection: null,
+      electionScoreBonus: 0,
+      pendingAIProposal: null,
+      pendingRetaliations: [],
     });
   },
 
@@ -399,6 +426,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       newStreak = 0;
     }
 
+    // Track consecutive crisis turns (confidence/popularity lethal thresholds)
+    const isInLethalCondition = player.confidence <= 10 || newStreak >= 3;
+    const newConsecutiveCrisisTurns = isInLethalCondition
+      ? (state.consecutiveCrisisTurns ?? 0) + 1
+      : 0;
+
     // Compute new markets and apply effects
     const prevMarkets = state.markets;
     const newMarkets = computeMarketsNextTurn(prevMarkets, countries);
@@ -477,8 +510,125 @@ export const useGameStore = create<GameStore>((set, get) => ({
       .filter(s => s.turnsLeft > 1)
       .map(s => ({ ...s, turnsLeft: s.turnsLeft - 1 }));
 
+    // Retaliation sanctions (Reactive AI 2A)
+    const newRetaliationNews: import('../engine/types').WorldNewsItem[] = [];
+    const newRetaliationSanctions: ActiveSanction[] = [];
+    for (const sanction of (state.activeSanctions ?? [])) {
+      // Check if this sanction was just applied this turn (turnsLeft === 3 means freshly created)
+      // We look at player-imposed sanctions by checking if countryId was sanctioned
+    }
+    // Actually track which countries were sanctioned by looking at newly added sanctions
+    // For retaliation we look at all active sanctions imposed on AI countries
+    for (const existingSanction of newActiveSanctions) {
+      const retaliationChance = state.difficulty === 'hard' ? 0.8 : state.difficulty === 'easy' ? 0.4 : 0.6;
+      // Only retaliate once (when turnsLeft === 2 = one turn after first application)
+      if (existingSanction.turnsLeft === 2 && Math.random() < retaliationChance) {
+        // AI retaliates: apply sanction back on player
+        const alreadyRetaliating = (state.pendingRetaliations ?? []).includes(existingSanction.countryId);
+        if (!alreadyRetaliating) {
+          countries[state.playerCountry] = applyEffects(countries[state.playerCountry], {
+            gdpGrowth: -0.5,
+            confidence: -3,
+          });
+          const retaliatingCountry = countries[existingSanction.countryId];
+          newRetaliationNews.push({
+            id: `retaliation_${existingSanction.countryId}_${newTurn}`,
+            turn: newTurn,
+            text: `⚡ ${retaliatingCountry.name} riposte avec des contre-sanctions !`,
+            type: 'warning',
+            sourceCountry: existingSanction.countryId,
+          });
+        }
+      }
+    }
+
+    // AI Trade proposals (Reactive AI 2B) — 20% chance per turn
+    let newPendingAIProposal = state.pendingAIProposal;
+    if (!newPendingAIProposal && Math.random() < 0.20) {
+      const nonHostileIds = (Object.keys(countries) as CountryId[]).filter(id => {
+        if (id === state.playerCountry) return false;
+        const rel = (state.diplomaticRelations ?? []).find(r => r.countryId === id);
+        return !rel || (rel.status !== 'hostile' && rel.status !== 'at_war');
+      });
+      if (nonHostileIds.length > 0) {
+        const proposingId = nonHostileIds[Math.floor(Math.random() * nonHostileIds.length)];
+        const rel = (state.diplomaticRelations ?? []).find(r => r.countryId === proposingId);
+        const isFriendly = rel && (rel.status === 'friendly' || rel.status === 'allied');
+        const proposalType: 'trade_deal' | 'joint_project' = isFriendly && Math.random() < 0.4 && state.activeProject
+          ? 'joint_project'
+          : 'trade_deal';
+        newPendingAIProposal = { countryId: proposingId, type: proposalType };
+      }
+    }
+
+    // Territory competition (Reactive AI 2C) — phase 2+
+    if (state.gamePhase >= 2) {
+      const territoryEntries = Object.entries(state.territories);
+      for (const [tId, territory] of territoryEntries) {
+        if (!territory.contested) continue;
+        const aiCandidates = (Object.keys(countries) as CountryId[]).filter(id => {
+          if (id === state.playerCountry) return false;
+          return countries[id].militaryStrength > 50;
+        });
+        for (const aiId of aiCandidates) {
+          if (Math.random() < 0.15) {
+            (state.territories as any)[tId] = { ...territory, controlledBy: aiId, contested: false };
+            newRetaliationNews.push({
+              id: `territory_claim_${aiId}_${tId}_${newTurn}`,
+              turn: newTurn,
+              text: `🗺️ ${countries[aiId].name} revendique ${territory.name} !`,
+              type: 'warning',
+              sourceCountry: aiId,
+            });
+            break;
+          }
+        }
+      }
+    }
+
+    // Grace period: clamp lethal indicator just above threshold if turn <= 4
+    if (newTurn <= 4) {
+      const gracePlayer = countries[state.playerCountry];
+      if (gracePlayer.confidence <= 11) {
+        countries[state.playerCountry] = { ...gracePlayer, confidence: 11 };
+      }
+    }
+
+    // Elections
+    let newNextElectionTurn = state.nextElectionTurn ?? 8;
+    let newCohabitation = state.cohabitation ? { ...state.cohabitation } : null;
+    let newPendingElection = state.pendingElection;
+    let electionScoreBonus = 0;
+
+    // Decrement cohabitation
+    if (newCohabitation) {
+      newCohabitation.turnsLeft -= 1;
+      if (newCohabitation.turnsLeft <= 0) {
+        newCohabitation = null;
+      }
+    }
+
+    if (newTurn === newNextElectionTurn) {
+      const electionResult = resolveElection(countries[state.playerCountry].popularity, newTurn);
+      newPendingElection = electionResult;
+      newNextElectionTurn += 8;
+
+      // Apply confidence and score delta immediately
+      countries[state.playerCountry] = applyEffects(countries[state.playerCountry], {
+        confidence: electionResult.confidenceDelta,
+      });
+      electionScoreBonus = electionResult.scoreDelta;
+
+      if (electionResult.blockedCategories.length > 0) {
+        newCohabitation = { turnsLeft: 4, blockedCategories: electionResult.blockedCategories };
+      }
+    }
+
     // Replenish diplomatic capital (+1 per turn, max 5)
-    const newDiplomaticCapital = Math.min(5, (state.diplomaticCapital ?? 3) + 1);
+    const electionDiploCap = (newPendingElection && newTurn === newNextElectionTurn - 8)
+      ? (newPendingElection.diplomaticCapitalDelta ?? 0)
+      : 0;
+    const newDiplomaticCapital = Math.min(5, (state.diplomaticCapital ?? 3) + 1 + electionDiploCap);
 
     // Handle project progress
     let newActiveProject = state.activeProject ? { ...state.activeProject } : null;
@@ -628,6 +778,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
       projectCompleted: projectCompletedLabel,
     };
 
+    // Grace period crisis alert
+    let newActiveCrises = computeActiveCrises(countries[state.playerCountry], state.difficulty);
+    if (newTurn <= 4) {
+      newActiveCrises = newActiveCrises.filter(c => c.type !== 'social_collapse');
+      newActiveCrises.push({
+        id: 'grace',
+        type: 'grace',
+        severity: 'warning',
+        title: '🕊️ Tour de grâce actif',
+        description: `Période de grâce en cours (tours 1-4). Aucun game over possible.`,
+        recommendation: 'Profitez de cette période pour stabiliser votre économie.',
+      });
+    }
+
     const nextState: Partial<GameState> = {
       countries,
       turn: newTurn,
@@ -637,15 +801,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
       history: newHistory,
       activeEvent: maybeEvent ?? state.activeEvent,
       lowPopularityStreak: newStreak,
+      consecutiveCrisisTurns: newConsecutiveCrisisTurns,
       snapshot,
       indicatorHistory: newIndicatorHistory,
       markets: newMarkets,
       completedObjectives: newCompleted,
       victoryAchieved: allDone,
-      score: newScore,
+      score: newScore + electionScoreBonus,
       usedDecisions: [],
       pendingEventChoice: !!(maybeEvent?.choices && maybeEvent.choices.length > 0),
-      worldNews: newWorldNews,
+      worldNews: [...newWorldNews, ...newRetaliationNews],
       propagationReport: newPropagationReport,
       turnSummary,
       aiActions: newAiActions,
@@ -661,7 +826,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
       activeChainEvent: firedChainEvent,
       pendingChainEventChoice: !!(firedChainEvent?.choices && firedChainEvent.choices.length > 0),
       gamePhase: computeGamePhase(newTurn),
-      activeCrises: computeActiveCrises(countries[state.playerCountry], state.difficulty),
+      activeCrises: newActiveCrises,
+      nextElectionTurn: newNextElectionTurn,
+      cohabitation: newCohabitation,
+      pendingElection: newPendingElection,
+      pendingAIProposal: newPendingAIProposal,
     };
 
     // 6. Check game over
@@ -670,6 +839,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (reason) {
       nextState.phase = 'gameover';
       nextState.gameOverReason = reason;
+    }
+
+    // Election loss game over
+    if (newPendingElection?.gameOver) {
+      nextState.phase = 'gameover';
+      nextState.gameOverReason = 'election_lost';
     }
 
     set(nextState);
@@ -888,12 +1063,49 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ activeChainEvent: null, pendingChainEventChoice: false });
   },
 
+  dismissElectionResult: () => {
+    set({ pendingElection: null });
+  },
+
+  resolveAIProposal: (accept: boolean) => {
+    const state = get();
+    const proposal = state.pendingAIProposal;
+    if (!proposal) return;
+
+    if (accept) {
+      let countries = { ...state.countries };
+      let newActiveDeals = [...(state.activeDeals ?? [])];
+
+      if (proposal.type === 'trade_deal') {
+        // Mutual +0.3% GDP for 4 turns
+        countries[state.playerCountry] = applyEffects(countries[state.playerCountry], { gdpGrowth: 0.3 });
+        countries[proposal.countryId] = applyEffects(countries[proposal.countryId], { gdpGrowth: 0.3 });
+        newActiveDeals.push({ countryId: proposal.countryId, turnsLeft: 4, bonus: 0.3 });
+      } else if (proposal.type === 'joint_project' && state.activeProject) {
+        // Active project -1 turn remaining
+        const proj = { ...state.activeProject, turnsLeft: Math.max(1, state.activeProject.turnsLeft - 1) };
+        set({ activeProject: proj });
+      }
+
+      set({ countries, activeDeals: newActiveDeals, pendingAIProposal: null });
+    } else {
+      set({ pendingAIProposal: null });
+    }
+  },
+
   resetGame: () => {
     set({
       ...initialState,
       countries: JSON.parse(JSON.stringify(INITIAL_COUNTRIES)),
       territories: JSON.parse(JSON.stringify(INITIAL_TERRITORIES)),
       alliances: JSON.parse(JSON.stringify(INITIAL_ALLIANCES)),
+      consecutiveCrisisTurns: 0,
+      nextElectionTurn: 8,
+      cohabitation: null,
+      pendingElection: null,
+      electionScoreBonus: 0,
+      pendingAIProposal: null,
+      pendingRetaliations: [],
     });
   },
 }));

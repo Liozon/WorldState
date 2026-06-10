@@ -33,6 +33,7 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
   const { reactToDecision, loading } = useAI();
   const usedDecisions = useGameStore(s => s.usedDecisions);
   const passWithoutAction = useGameStore(s => s.passWithoutAction);
+  const cohabitation = useGameStore(s => s.cohabitation);
   const [selectedCategory, setSelectedCategory] = useState<DecisionCategory | null>(null);
   const [selectedDecision, setSelectedDecision] = useState<Decision | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -74,15 +75,22 @@ export function DecisionPanel({ onApplied }: { onApplied?: () => void }) {
       {/* Category selection */}
       {!selectedCategory && !confirming && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className="bg-gray-700 hover:bg-gray-600 text-white text-sm p-3 rounded-lg transition-colors text-left"
-            >
-              {CATEGORY_LABELS[cat]}
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const isBlocked = cohabitation?.blockedCategories.includes(cat) ?? false;
+            return (
+              <button
+                key={cat}
+                onClick={() => !isBlocked && setSelectedCategory(cat)}
+                disabled={isBlocked}
+                className={`text-sm p-3 rounded-lg transition-colors text-left ${isBlocked ? 'bg-gray-800 border border-amber-800 opacity-60 cursor-not-allowed' : 'bg-gray-700 hover:bg-gray-600 text-white'}`}
+                title={isBlocked ? '🏛️ Cohabitation — catégorie bloquée' : undefined}
+              >
+                {CATEGORY_LABELS[cat]}
+                {isBlocked && <div className="text-amber-500 text-xs mt-1">🏛️ Cohabitation</div>}
+              </button>
+            );
+          }
+          )}
         </div>
       )}
 

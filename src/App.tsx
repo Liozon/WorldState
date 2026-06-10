@@ -17,6 +17,8 @@ import { AdvisorHint } from './components/AdvisorHint';
 import { ChainEventModal } from './components/ChainEventModal';
 import { CrisisAlertPanel } from './components/CrisisAlert';
 import { DramaticOverlay } from './components/DramaticOverlay';
+import { ElectionModal } from './components/ElectionModal';
+import { AIProposalModal } from './components/AIProposalModal';
 
 function PhaseIndicator() {
   const gamePhase = useGameStore(s => (s as any).gamePhase ?? 1);
@@ -47,6 +49,29 @@ function PhaseIndicator() {
   );
 }
 
+function ElectionCountdown() {
+  const turn = useGameStore(s => s.turn);
+  const nextElectionTurn = useGameStore(s => s.nextElectionTurn ?? 8);
+  const popularity = useGameStore(s => s.countries[s.playerCountry]?.popularity ?? 50);
+  const cohabitation = useGameStore(s => s.cohabitation);
+
+  const turnsUntil = nextElectionTurn - turn;
+  if (turnsUntil <= 0) return null;
+
+  const isWarning = turnsUntil < 4 && popularity < 45;
+  const colorClass = isWarning ? 'text-yellow-400 border-yellow-600 bg-yellow-950/30' : 'text-gray-400 border-gray-700 bg-gray-800/50';
+
+  return (
+    <div className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border ${colorClass}`}>
+      <span>🗳️</span>
+      <span>Élections dans <span className="font-bold">{turnsUntil}</span> tour{turnsUntil > 1 ? 's' : ''}</span>
+      {cohabitation && (
+        <span className="text-amber-400 ml-1" title={`Cohabitation: ${cohabitation.turnsLeft} tours restants`}>🏛️ {cohabitation.turnsLeft}</span>
+      )}
+    </div>
+  );
+}
+
 function PlayingLayout() {
   const [showGlossary, setShowGlossary] = useState(false);
   const player = useGameStore(s => s.countries[s.playerCountry]);
@@ -67,6 +92,8 @@ function PlayingLayout() {
       <EventChoiceModal />
       <TurnSummaryModal />
       <ChainEventModal />
+      <ElectionModal />
+      <AIProposalModal />
       <DramaticOverlay />
       <Tutorial />
       {showGlossary && <Glossary onClose={() => setShowGlossary(false)} />}
@@ -90,6 +117,7 @@ function PlayingLayout() {
             )}
           </div>
           <div className="flex items-center gap-3">
+            <ElectionCountdown />
             <PhaseIndicator />
             <button
               onClick={() => setShowGlossary(true)}
